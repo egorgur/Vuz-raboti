@@ -1,0 +1,33 @@
+digraph mr {
+  graph [rankdir=TB, fontname="DejaVu Sans", nodesep=0.6, ranksep=0.6, bgcolor=white];
+  node  [shape=box, style="rounded,filled", fillcolor="#dbe8f5", fontname="DejaVu Sans", fontsize=11];
+  edge  [color="#444444", fontname="DejaVu Sans", fontsize=9];
+
+  subgraph cluster1 {
+    label="Шаг 1: подсчёт одинаковых запросов"; fontsize=12; style=dashed; color="#999999";
+    log [label="log_7.txt\n11 361 836 строк", fillcolor="#f5f5f5"];
+    m1  [label="mapper"];
+    s1  [label="Сортировка\nи группировка\n(Hadoop)", fillcolor="#eeeeee"];
+    r1  [label="reducer"];
+    {rank=same; log; m1; s1; r1}
+  }
+  subgraph cluster2 {
+    label="Шаг 2: выбор четырёх строк"; fontsize=12; style=dashed; color="#999999";
+    o1 [label="Результат шага 1\n36 строк", fillcolor="#f5f5f5"];
+    m2 [label="mapper"];
+    s2 [label="Сортировка\n(Hadoop)", fillcolor="#eeeeee"];
+    r2 [label="reducer"];
+    o2 [label="Результат\n4 строки", fillcolor="#f5dcc4"];
+    {rank=same; o1; m2; s2; r2; o2}
+  }
+
+  log -> m1 [label="строка\nлога"];
+  m1 -> s1 [label="user,запрос\n→ 1"];
+  s1 -> r1;
+  r1 -> o1 [label="user, запрос, количество", constraint=false];
+  log -> o1 [style=invis, weight=10];
+  o1 -> m2;
+  m2 -> s2 [label="обратный\nключ"];
+  s2 -> r2 [label="по\nубыванию"];
+  r2 -> o2;
+}

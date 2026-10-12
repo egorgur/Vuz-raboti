@@ -1,0 +1,60 @@
+digraph src {
+  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.4, ranksep=1.0, bgcolor=white, splines=spline];
+  node  [shape=plaintext, fontname="DejaVu Sans", fontsize=11];
+  edge  [arrowhead=crow, arrowtail=tee, dir=both, color="#444444"];
+
+  regions [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#dbe8f5"><b>regions</b></td></tr>
+    <tr><td align="left" port="region_id">region_id PK</td></tr>
+    <tr><td align="left">name</td></tr></table>>];
+
+  customers [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#dbe8f5"><b>customers</b></td></tr>
+    <tr><td align="left" port="customer_id">customer_id PK</td></tr>
+    <tr><td align="left">full_name</td></tr>
+    <tr><td align="left">gender</td></tr>
+    <tr><td align="left">birth_date</td></tr>
+    <tr><td align="left">city</td></tr></table>>];
+
+  categories [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#dbe8f5"><b>categories</b></td></tr>
+    <tr><td align="left" port="category_id">category_id PK</td></tr>
+    <tr><td align="left">name</td></tr></table>>];
+
+  stores [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#dbe8f5"><b>stores</b></td></tr>
+    <tr><td align="left" port="store_id">store_id PK</td></tr>
+    <tr><td align="left">name</td></tr>
+    <tr><td align="left">city</td></tr>
+    <tr><td align="left" port="region_id">region_id FK</td></tr></table>>];
+
+  products [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#dbe8f5"><b>products</b></td></tr>
+    <tr><td align="left" port="product_id">product_id PK</td></tr>
+    <tr><td align="left">name</td></tr>
+    <tr><td align="left" port="category_id">category_id FK</td></tr>
+    <tr><td align="left">price</td></tr>
+    <tr><td align="left">cost</td></tr></table>>];
+
+  orders [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#dbe8f5"><b>orders</b></td></tr>
+    <tr><td align="left" port="order_id">order_id PK</td></tr>
+    <tr><td align="left">order_date</td></tr>
+    <tr><td align="left" port="customer_id">customer_id FK</td></tr>
+    <tr><td align="left" port="store_id">store_id FK</td></tr></table>>];
+
+  order_items [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4">
+    <tr><td bgcolor="#dbe8f5"><b>order_items</b></td></tr>
+    <tr><td align="left" port="order_id">order_id PK, FK</td></tr>
+    <tr><td align="left">line_no PK</td></tr>
+    <tr><td align="left" port="product_id">product_id FK</td></tr>
+    <tr><td align="left">quantity</td></tr>
+    <tr><td align="left">unit_price</td></tr></table>>];
+
+  regions:region_id:e     -> stores:region_id:w;
+  stores:store_id:e       -> orders:store_id:w;
+  customers:customer_id:e -> orders:customer_id:w;
+  categories:category_id:e -> products:category_id:w;
+  orders:order_id:e       -> order_items:order_id:w;
+  products:product_id:e   -> order_items:product_id:w;
+}

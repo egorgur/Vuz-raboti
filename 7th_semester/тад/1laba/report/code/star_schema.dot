@@ -1,0 +1,13 @@
+graph star {
+  graph [rankdir=TB, nodesep=0.6, ranksep=0.5, fontname="DejaVu Sans", bgcolor=white];
+  node  [shape=plaintext, fontname="DejaVu Sans", fontsize=11];
+  edge [color="#444444"];
+  fact_sales [pos="0,0!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td bgcolor="#f5dcc4"><b>fact_sales</b></td></tr><tr><td align="left">date_key FK</td></tr><tr><td align="left">product_key FK</td></tr><tr><td align="left">customer_key FK</td></tr><tr><td align="left">store_key FK</td></tr><tr><td align="left">order_id</td></tr><tr><td align="left">quantity</td></tr><tr><td align="left">revenue</td></tr><tr><td align="left">cost</td></tr><tr><td align="left">profit</td></tr><tr><td align="left">discount</td></tr></table>>];
+  dim_date [pos="-2.3,1.4!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td bgcolor="#dbe8f5"><b>dim_date</b></td></tr><tr><td align="left">date_key PK</td></tr><tr><td align="left">full_date</td></tr><tr><td align="left">day, month, month_name</td></tr><tr><td align="left">quarter, year</td></tr><tr><td align="left">day_of_week, is_weekend</td></tr></table>>];
+  dim_product [pos="2.3,1.4!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td bgcolor="#dbe8f5"><b>dim_product</b></td></tr><tr><td align="left">product_key PK</td></tr><tr><td align="left">product_id</td></tr><tr><td align="left">product_name</td></tr><tr><td align="left">category</td></tr><tr><td align="left">list_price, unit_cost</td></tr></table>>];
+  dim_customer [pos="-2.3,-1.4!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td bgcolor="#dbe8f5"><b>dim_customer</b></td></tr><tr><td align="left">customer_key PK</td></tr><tr><td align="left">customer_id</td></tr><tr><td align="left">full_name, gender</td></tr><tr><td align="left">age_group, city</td></tr></table>>];
+  dim_store [pos="2.3,-1.4!", label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="4"><tr><td bgcolor="#dbe8f5"><b>dim_store</b></td></tr><tr><td align="left">store_key PK</td></tr><tr><td align="left">store_id</td></tr><tr><td align="left">store_name</td></tr><tr><td align="left">city, region</td></tr></table>>];
+  dim_date -- fact_sales; dim_product -- fact_sales; fact_sales -- dim_customer; fact_sales -- dim_store;
+  {rank=same; dim_date; dim_product}
+  {rank=same; dim_customer; dim_store}
+}

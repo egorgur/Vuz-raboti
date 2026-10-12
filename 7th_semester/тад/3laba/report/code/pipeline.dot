@@ -1,0 +1,24 @@
+digraph pipeline {
+  graph [rankdir=LR, fontname="DejaVu Sans", nodesep=0.5, ranksep=0.6, bgcolor=white];
+  node  [shape=box, style="rounded,filled", fillcolor="#dbe8f5", fontname="DejaVu Sans", fontsize=11];
+  edge  [color="#444444", fontname="DejaVu Sans", fontsize=9];
+
+  download [label="download\nскачивание\nFashion-MNIST"];
+  prepare  [label="prepare\nнормализация\nв [0, 1]"];
+  augment  [label="augment\nсдвиг, поворот,\nмасштаб, отражение,\nшум"];
+  train    [label="train\nlogreg / rf / mlp"];
+  evaluate [label="evaluate\naccuracy, F1,\nматрица ошибок"];
+  params   [label="params.yaml", shape=note, fillcolor="#f5f5f5"];
+  metrics  [label="metrics.json", shape=note, fillcolor="#f5dcc4"];
+
+  download -> prepare [label="data/raw"];
+  prepare -> augment [label="train.npz"];
+  prepare -> train [label="train.npz"];
+  augment -> train [label="исходные +\nаугментированные"];
+  prepare -> evaluate [label="test.npz"];
+  train -> evaluate [label="model.pkl"];
+  evaluate -> metrics;
+  params -> augment [style=dashed];
+  params -> train [style=dashed];
+  {rank=same; augment; params}
+}

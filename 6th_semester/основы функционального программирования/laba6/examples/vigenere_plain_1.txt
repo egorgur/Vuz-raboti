@@ -1,4 +1,4 @@
 Hello, Functional Programming!
-This is a test file for Vigenere cipher.
-Key: LEMON.
+This is a test file for Vigenere cipher.aoerjgreijpogerojahpoffttddtddi[0juae[ge jgeig]]
+Key: ABC.SBFSBNFSN
 Numbers 123 and punctuation stay unchanged.

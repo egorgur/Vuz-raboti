@@ -1,0 +1,13 @@
+services:
+  hadoop:
+    build: .
+    image: tad-hadoop
+    container_name: tad-hadoop
+    working_dir: /work
+    volumes:
+      - ./code:/work/code:ro
+      - ./data:/work/data:ro
+      - ./output:/work/output
+    environment:
+      INPUT: /work/data/log_7.txt
+    command: ["bash", "/work/code/run_hadoop.sh"]

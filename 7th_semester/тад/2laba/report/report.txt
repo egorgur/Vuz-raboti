@@ -1,0 +1,212 @@
+[DOC syntax=2 profile=lab_practical_project_reports language=ru]
+[META key=title value="Инструменты для обработки больших данных"]
+[META key=document_type value="ОТЧЕТ О ПРАКТИЧЕСКОЙ РАБОТЕ №2"]
+
+[TITLE_PAGE]
+
+[H level=1 title="Цель" number=auto]
+[P] Познакомиться с инструментами для организации распределенной обработки данных, получить практические навыки работы с Hadoop и подходом MapReduce.
+
+[H level=1 title="Задачи" number=auto]
+[P] Задача работы — найти четырех пользователей, выполнивших максимальное количество одинаковых запросов. Для этого нужно:
+[LIST type=bullet]
+[-] реализовать первый шаг обработки данных — подсчет количества одинаковых запросов от каждого пользователя: mapper для преобразования каждой строки и reducer для объединения результатов;
+[-] реализовать второй шаг обработки данных — нахождение требуемых пользователей с указанием имени пользователя, типа запроса и количества: reducer для сортировки результатов предыдущего шага;
+[-] установить Apache Hadoop и запустить обработку файла в соответствии с вариантом задания;
+[-] привести результаты работы каждого шага.
+[LIST_END]
+
+[H level=1 title="Ход выполнения" number=auto]
+[P] Вариант задания — 7, обрабатывается файл log_7.txt размером 1,08 ГБ, содержащий 11 361 836 строк журнала веб-сервера. В формулировке задания требуемое количество пользователей указано по-разному (четыре в описании задачи и три во втором пункте), в работе использовано значение из описания задачи — четыре пользователя.
+[P] Каждая строка журнала содержит IP-адрес, имя пользователя, время запроса, метод HTTP, путь, код ответа, размер ответа и адрес сайта. Пример строк приведен ниже (листинг 1).
+[LISTING caption="Фрагмент файла log_7.txt"]
+192.168.0.0 - User0 [2022-10-14T14:37:37.840489] GET /big_image.png 200 1048576 https://mysite.com
+192.168.0.0 - User0 [2022-10-14T14:37:37.840524] GET /big_image.png 200 1048576 https://mysite.com
+192.168.0.0 - User0 [2022-10-14T14:37:37.840535] GET /big_image.png 200 1048576 https://mysite.com
+[LISTING_END]
+[P] Одинаковыми считаются запросы с одинаковыми методом и путем, например «GET /big_image.png». Обработка выполняется в два шага MapReduce, каждый из которых запускается в Hadoop через Hadoop Streaming: mapper и reducer написаны на Python, читают данные из стандартного ввода и пишут результат в стандартный вывод. Между mapper и reducer Hadoop сам сортирует и группирует данные по ключу. Общая схема обработки представлена на рисунке 1.
+[FIGURE src="mapreduce.png" caption="Схема обработки данных в два шага MapReduce" id=fig:mapreduce]
+
+[H level=2 title="Задание 1" number=auto]
+[P] На первом шаге mapper разбирает каждую строку журнала, выделяет из нее имя пользователя, метод и путь и выдает пару «ключ — значение», где ключ — «пользователь,запрос», а значение — единица (листинг 2).
+[LISTING caption="Шаг 1, mapper (code/step1/mapper.py)"]
+#!/usr/bin/env python3
+import sys
+
+for line in sys.stdin:
+    parts = line.split()
+    if len(parts) < 7:
+        continue  # пропускаем поврежденные строки
+    user, method, path = parts[2], parts[4], parts[5]
+    print(f"{user},{method} {path}\t1")
+[LISTING_END]
+[P] Hadoop передает в reducer пары, отсортированные по ключу, поэтому все строки с одинаковым ключом идут подряд. Reducer суммирует единицы, пока ключ не меняется, и при смене ключа выводит имя пользователя, запрос и количество (листинг 3).
+[LISTING caption="Шаг 1, reducer (code/step1/reducer.py)"]
+#!/usr/bin/env python3
+import sys
+
+current_key, total = None, 0
+
+
+def emit(key, count):
+    user, request = key.split(",", 1)
+    print(f"{user}\t{request}\t{count}")
+
+
+for line in sys.stdin:
+    key, _, value = line.rstrip("\n").partition("\t")
+    if key != current_key:
+        if current_key is not None:
+            emit(current_key, total)
+        current_key, total = key, 0
+    total += int(value)
+
+if current_key is not None:
+    emit(current_key, total)
+[LISTING_END]
+
+[H level=2 title="Задание 2" number=auto]
+[P] На втором шаге нужно отсортировать результаты первого шага по убыванию количества. Hadoop сортирует ключи по возрастанию как строки, поэтому mapper второго шага делает ключом разность 10^12 и количества, записанную двенадцатью цифрами с ведущими нулями: чем больше количество, тем меньше ключ и тем раньше строка попадет в reducer (листинг 4).
+[LISTING caption="Шаг 2, mapper (code/step2/mapper.py)"]
+#!/usr/bin/env python3
+import sys
+
+MAX = 10 ** 12
+
+for line in sys.stdin:
+    parts = line.rstrip("\n").split("\t")
+    if len(parts) != 3:
+        continue
+    user, request, count = parts
+    print(f"{MAX - int(count):012d}\t{user}\t{request}\t{count}")
+[LISTING_END]
+[P] Второй шаг запускается с одним reducer, чтобы все строки прошли общую сортировку. Reducer получает строки по убыванию количества, поэтому ответ — первые четыре строки: reducer выводит их, а остальной вход дочитывает без обработки, чтобы Hadoop не получил ошибку обрыва канала (листинг 5). Повторяющихся пользователей reducer не отсеивает: если у пользователя несколько запросов с большим количеством, он попадает в результат несколько раз.
+[LISTING caption="Шаг 2, reducer (code/step2/reducer.py)"]
+#!/usr/bin/env python3
+import sys
+
+TOP = 4
+
+for i, line in enumerate(sys.stdin):
+    if i == TOP:
+        break
+    _, user, request, count = line.rstrip("\n").split("\t")
+    print(f"{user}\t{request}\t{count}")
+
+for _ in sys.stdin:  # дочитываем вход, чтобы Hadoop не получил обрыв канала
+    pass
+[LISTING_END]
+[P] Перед запуском в Hadoop скрипты были проверены без него: сортировку, которую выполняет Hadoop между mapper и reducer, заменяет команда sort (листинг 6). Результат совпал с независимым подсчетом утилитой awk.
+[LISTING caption="Проверка скриптов без Hadoop"]
+$ cat data/log_7.txt | ./code/step1/mapper.py | sort | ./code/step1/reducer.py > step1.txt
+$ ./code/step2/mapper.py < step1.txt | sort | ./code/step2/reducer.py
+User0	GET /big_image.png	5641880
+anonymous	POST /save	164092
+anonymous	GET /big_image.png	164041
+User6	GET /index.html	163929
+[LISTING_END]
+
+[H level=2 title="Задание 3" number=auto]
+[P] Apache Hadoop развернут в Docker как single node кластер в локальном режиме: данные читаются из локальной файловой системы, а задачи MapReduce выполняет встроенный планировщик LocalJobRunner. Это позволяет обойтись без настройки HDFS и YARN, при этом обработка идет через тот же Hadoop Streaming, что и на кластере.
+[P] Официальный образ apache/hadoop:3 не содержит интерпретатора Python, необходимого для Hadoop Streaming, поэтому был собран собственный образ: Hadoop копируется из официального образа в образ с Java 11, в который дополнительно устанавливается Python 3 (листинг 7).
+[LISTING caption="Dockerfile"]
+FROM apache/hadoop:3 AS hadoop
+
+FROM eclipse-temurin:11-jre
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends python3 \
+    && rm -rf /var/lib/apt/lists/*
+COPY --from=hadoop /opt/hadoop /opt/hadoop
+ENV HADOOP_HOME=/opt/hadoop \
+    PATH=/opt/hadoop/bin:$PATH
+[LISTING_END]
+[P] Контейнер описан в файле docker-compose.yml (листинг 8). Папки с кодом и данными подключаются в контейнер только для чтения, результаты и журналы Hadoop записываются в папку output.
+[LISTING caption="docker-compose.yml"]
+services:
+  hadoop:
+    build: .
+    image: tad-hadoop
+    container_name: tad-hadoop
+    working_dir: /work
+    volumes:
+      - ./code:/work/code:ro
+      - ./data:/work/data:ro
+      - ./output:/work/output
+    environment:
+      INPUT: /work/data/log_7.txt
+    command: ["bash", "/work/code/run_hadoop.sh"]
+[LISTING_END]
+[P] При запуске контейнер выполняет скрипт run_hadoop.sh, который последовательно запускает оба шага командой hadoop jar с библиотекой hadoop-streaming, как в примере из задания (листинг 9). Параметры -fs file:/// и -jt local включают локальный режим, параметр -files передает скрипты mapper и reducer в задачу, а для второго шага задается один reducer.
+[LISTING caption="Скрипт запуска обработки (code/run_hadoop.sh)"]
+#!/usr/bin/env bash
+set -euo pipefail
+
+INPUT="${INPUT:-/work/data/log_7.txt}"
+OUT=/work/output
+HADOOP_HOME="${HADOOP_HOME:-/opt/hadoop}"
+export PATH="$HADOOP_HOME/bin:$PATH"
+JAR=$(ls "$HADOOP_HOME"/share/hadoop/tools/lib/hadoop-streaming-*.jar)
+
+rm -rf "$OUT/step1" "$OUT/step2"
+
+hadoop jar "$JAR" -fs file:/// -jt local \
+    -files /work/code/step1/mapper.py,/work/code/step1/reducer.py \
+    -input "$INPUT" \
+    -output "$OUT/step1" \
+    -mapper "python3 mapper.py" \
+    -reducer "python3 reducer.py" \
+    2>&1 | tee "$OUT/step1.log"
+
+hadoop jar "$JAR" -fs file:/// -jt local \
+    -D mapreduce.job.reduces=1 \
+    -files /work/code/step2/mapper.py,/work/code/step2/reducer.py \
+    -input "$OUT/step1" \
+    -output "$OUT/step2" \
+    -mapper "python3 mapper.py" \
+    -reducer "python3 reducer.py" \
+    2>&1 | tee "$OUT/step2.log"
+[LISTING_END]
+[P] Сборка образа и запуск обработки выполняются одной командой docker compose up --build. Первый шаг обработал файл за 27 секунд, второй — за 1 секунду; оба задания завершились со статусом «completed successfully».
+
+[H level=2 title="Задание 4" number=auto]
+[P] **Результаты первого шага.** Hadoop разбил входной файл на 33 части и обработал их параллельно. Основные счетчики обоих заданий из журналов Hadoop приведены в таблице 1.
+[TABLE caption="Счетчики заданий Hadoop" id=tbl:counters]
+| Счетчик | Шаг 1 | Шаг 2 |
+| Число частей входных данных (splits) | 33 | 1 |
+| Map input records | 11 361 836 | 36 |
+| Map output records | 11 361 836 | 36 |
+| Reduce input records | 11 361 836 | 36 |
+| Reduce input groups | 36 | 36 |
+| Reduce output records | 36 | 4 |
+| Прочитано из входных файлов, байт | 1 085 234 809 | 1 057 |
+[TABLE_END]
+[P] Каждая строка журнала превратилась в одну пару «ключ — значение», и все пары дошли до reducer, то есть данные не потеряны. Результат первого шага — 36 строк: 12 пользователей (User0–User9, admin, anonymous), у каждого по три вида запросов. Для компактности результат приведен в виде сводной таблицы (таблица 2).
+[TABLE caption="Результат шага 1: количество одинаковых запросов каждого пользователя" id=tbl:step1]
+| Пользователь | GET /big_image.png | GET /index.html | POST /save |
+| User0 | 5 641 880 | 163 374 | 162 710 |
+| User1 | 163 727 | 162 783 | 163 089 |
+| User2 | 163 620 | 163 248 | 163 819 |
+| User3 | 163 742 | 162 646 | 163 058 |
+| User4 | 163 167 | 163 714 | 163 924 |
+| User5 | 163 755 | 162 764 | 163 608 |
+| User6 | 163 573 | 163 929 | 163 583 |
+| User7 | 162 981 | 163 508 | 163 230 |
+| User8 | 163 515 | 163 687 | 163 613 |
+| User9 | 162 749 | 163 552 | 163 650 |
+| admin | 163 486 | 163 283 | 163 880 |
+| anonymous | 164 041 | 162 856 | 164 092 |
+[TABLE_END]
+[P] Сумма всех значений таблицы равна 11 361 836, то есть совпадает с количеством строк во входном файле.
+[P] **Результаты второго шага.** Второй шаг получил на вход 36 строк первого шага и вывел четыре строки «пользователь — запрос — количество» с максимальным количеством одинаковых запросов (таблица 3). Повторяющихся пользователей reducer не отсеивает, поэтому пользователь anonymous занимает в результате два места.
+[TABLE caption="Результат шага 2: четыре пары «пользователь — запрос» с максимальным количеством одинаковых запросов" id=tbl:step2]
+| № | Пользователь | Тип запроса | Количество |
+| 1 | User0 | GET /big_image.png | 5 641 880 |
+| 2 | anonymous | POST /save | 164 092 |
+| 3 | anonymous | GET /big_image.png | 164 041 |
+| 4 | User6 | GET /index.html | 163 929 |
+[TABLE_END]
+[P] Пользователь User0 резко выделяется: его запросы GET /big_image.png составляют почти половину журнала (49,7 %). У остальных пользователей все пары «пользователь — запрос» встречаются примерно одинаково часто (162–164 тысячи раз), поэтому второе–четвертое места определяются разницей всего в десятки и сотни запросов; у пользователя anonymous в четверку попали сразу два запроса. Также в журнале видно, что все запросы POST /save завершаются с кодом ответа 500, то есть с ошибкой сервера.
+
+[H level=1 title="Заключение" number=auto]
+[P] В ходе работы я познакомился с подходом MapReduce и инструментом Apache Hadoop. Задача поиска пользователей с максимальным количеством одинаковых запросов была разбита на два шага: на первом mapper и reducer подсчитывают количество одинаковых запросов каждого пользователя, на втором mapper формирует ключ сортировки по убыванию количества, а reducer выбирает четыре строки с наибольшим количеством.
+[P] Hadoop был развернут в Docker как single node кластер в локальном режиме, скрипты на Python запускались через Hadoop Streaming. Файл варианта 7 из 11,4 миллиона строк обработан за 28 секунд. Корректность результата подтверждена счетчиками Hadoop, совпадением суммы подсчетов с количеством строк файла и независимой проверкой без Hadoop. Вся обработка воспроизводится одной командой docker compose up --build.

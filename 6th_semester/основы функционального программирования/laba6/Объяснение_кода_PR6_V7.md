@@ -126,7 +126,7 @@ writeFileSafe path contents =
   (Right <$> writeFile path contents) `catch` handleIO ("Writing " ++ path)
 ```
 
-Оператор `<$>` (это `fmap`) применяет `Right` **внутри** `IO`, превращая, например, `IO String` в `IO (Either String String)`. Конструкция `действие `catch` обработчик` означает: выполнить действие, а при исключении передать его в `handleIO`, который вернёт `Left`. Так любая файловая операция либо даёт `Right`-результат, либо `Left` с описанием.
+Оператор `<$>` (это `fmap`) применяет `Right` **внутри** `IO`, превращая, например, `IO String` в `IO (Either String String)`. Конструкция `действие`catch`обработчик` означает: выполнить действие, а при исключении передать его в `handleIO`, который вернёт `Left`. Так любая файловая операция либо даёт `Right`-результат, либо `Left` с описанием.
 
 ### Основная операция
 
@@ -219,6 +219,192 @@ menuLoop = do
 Цикл реализован рекурсией: каждый пункт делает свой сценарий и вызывает `menuLoop` снова через `>>` (последовательное выполнение двух IO-действий с игнорированием результата первого). Пункт `5` просто не вызывает `menuLoop`, и рекурсия прекращается. Образец `_` ловит любой неверный ввод. Проверка `isEOF` перед чтением обеспечивает корректное завершение по Ctrl+D вместо аварии `getLine`.
 
 В `main` дополнительно вызывается `hSetBuffering stdout NoBuffering`, чтобы приглашения (`putStr` без перевода строки) появлялись на экране сразу, до ввода пользователя.
+
+---
+
+## Примеры использования по пунктам меню
+
+Ниже показаны типовые сценарии работы программы. Для запуска сначала нужно перейти в папку лабораторной и выполнить:
+
+```bash
+runghc Main.hs
+```
+
+Или скомпилировать программу:
+
+```bash
+ghc --make Main.hs -o cipher
+./cipher
+```
+
+### 1. `Vigenere encrypt (file)` — шифрование файла Виженером
+
+Назначение: взять текст из входного файла, зашифровать его ключом Виженера и записать результат в выходной файл.
+
+Пример ввода в меню:
+
+```text
+Choose: 1
+Key (letters only): LEMON
+Input file:  examples/vigenere_plain_1.txt
+Output file: examples/vigenere_encrypted_1.txt
+Done. Result written to examples/vigenere_encrypted_1.txt
+```
+
+Что произойдёт:
+
+- `Main` вызовет `runVigenere Encrypt`;
+- ключ `LEMON` пройдёт проверку через `validateKey`;
+- `processFile` прочитает входной файл;
+- `vigenereEncrypt key contents` зашифрует содержимое;
+- результат будет записан в `examples/vigenere_encrypted_1.txt`.
+
+Мини-пример самой логики:
+
+```haskell
+vigenereEncrypt "KEY" "HELLO"
+-- результат: "RIJVS"
+```
+
+### 2. `Vigenere decrypt (file)` — дешифрование файла Виженером
+
+Назначение: взять зашифрованный файл, расшифровать его тем же ключом и записать обычный текст в новый файл.
+
+Пример ввода:
+
+```text
+Choose: 2
+Key (letters only): LEMON
+Input file:  examples/vigenere_encrypted_1.txt
+Output file: examples/vigenere_decrypted_1.txt
+Done. Result written to examples/vigenere_decrypted_1.txt
+```
+
+Что произойдёт:
+
+- `Main` вызовет `runVigenere Decrypt`;
+- внутри `processFile` будет выбран вариант `Decrypt -> vigenereDecrypt key contents`;
+- `vigenereDecrypt` вызовет общую функцию `vigenereCipher (-1)`, то есть будет не прибавлять, а вычитать сдвиг ключа.
+
+Мини-пример:
+
+```haskell
+vigenereDecrypt "KEY" "RIJVS"
+-- результат: "HELLO"
+```
+
+### 3. `Substitution encrypt (text)` — шифрование текста подстановкой
+
+Назначение: пользователь вводит два алфавита одинаковой длины: «откуда» и «куда». Каждый символ из первого алфавита заменяется соответствующим символом из второго.
+
+Пример ввода:
+
+```text
+Choose: 3
+Alphabet FROM: abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ
+Alphabet TO:   bcdefghijklmnopqrstuvwxyzaBCDEFGHIJKLMNOPQRSTUVWXYZA
+Text: abc xyz ABC XYZ
+Result: bcd yza BCD YZA
+```
+
+Что произойдёт:
+
+- `makeTable fromA toA` построит таблицу пар через `zip`;
+- например, `a -> b`, `b -> c`, `z -> a`;
+- `substitutionEncrypt table' text` пройдёт по тексту через `map`;
+- символы, которых нет в таблице, останутся без изменений.
+
+Мини-пример:
+
+```haskell
+substitutionEncrypt [('a', 'x'), ('b', 'y')] "abc!"
+-- результат: "xyc!"
+```
+
+### 4. `Substitution decrypt (text)` — дешифрование текста подстановкой
+
+Назначение: расшифровать текст, используя обратную таблицу замен.
+
+Пример ввода:
+
+```text
+Choose: 4
+Alphabet FROM: abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ
+Alphabet TO:   bcdefghijklmnopqrstuvwxyzaBCDEFGHIJKLMNOPQRSTUVWXYZA
+Text: bcd yza BCD YZA
+Result: abc xyz ABC XYZ
+```
+
+Что произойдёт:
+
+- `makeTable` создаст прямую таблицу;
+- так как режим `Decrypt`, программа применит `invertTable table`;
+- пары поменяются местами: `b -> a`, `c -> b`, `a -> z`;
+- далее снова используется `substitutionEncrypt`, но уже с обратной таблицей.
+
+Мини-пример:
+
+```haskell
+substitutionDecrypt [('a', 'x'), ('b', 'y')] "xyc!"
+-- результат: "abc!"
+```
+
+### 5. `Exit` — выход из программы
+
+Назначение: завершить рекурсивный цикл меню.
+
+Пример ввода:
+
+```text
+Choose: 5
+Bye.
+```
+
+Что произойдёт:
+
+- ветка `"5" -> putStrLn "Bye."` напечатает сообщение;
+- повторного вызова `menuLoop` нет;
+- поэтому программа завершается.
+
+### 6. Ошибочный ввод или конец потока ввода
+
+Это не отдельная строка меню, но важный граничный сценарий работы интерфейса.
+
+Пример неверного пункта:
+
+```text
+Choose: 9
+Invalid choice.
+```
+
+Что произойдёт:
+
+- сработает ветка `_ -> putStrLn "Invalid choice." >> menuLoop`;
+- `_` означает «любой другой ввод»;
+- после сообщения меню будет показано снова.
+
+Пример завершения через конец ввода, например Ctrl+D в Linux:
+
+```text
+Choose: 
+Bye.
+```
+
+Что произойдёт:
+
+- перед `getLine` программа проверяет `isEOF`;
+- если поток ввода закончился, `getLine` не вызывается;
+- программа аккуратно печатает `Bye.`, а не падает с ошибкой.
+
+Дополнительный пример ошибки валидации ключа:
+
+```text
+Choose: 1
+Key (letters only): key123
+Key error: Key must contain only letters
+```
+
+Здесь `validateKey` возвращает `Left`, поэтому чтение и запись файлов даже не начинаются.
 
 ---
 

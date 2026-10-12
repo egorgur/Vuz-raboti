@@ -1,0 +1,15 @@
+submit = "Гуртякин_ЕА_{group_compact}_ТАД_ПР{n}.docx"
+
+[meta]
+student = "Е. А. Гуртякин"
+group = "КИ23-16/1б"
+record_book = "032322546"
+teacher = "С. С. Булыкин"
+city = "Красноярск"
+year = "2026"
+
+[kinds."практическая"]
+task = "{n}laba/Практическая работа {n}.docx"
+report = "{n}laba/report"
+title = "{topic}"
+meta = { document_type = "ОТЧЕТ О ПРАКТИЧЕСКОЙ РАБОТЕ" }

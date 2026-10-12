@@ -1,0 +1,4 @@
+.venv/
+sales.duckdb
+sales.duckdb.wal
+.ipynb_checkpoints/
