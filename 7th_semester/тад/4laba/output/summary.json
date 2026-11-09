@@ -1,0 +1,54 @@
+{
+  "events": 15214,
+  "cases": 1050,
+  "activities": 16,
+  "transitions": 115,
+  "variants": 846,
+  "singleton_variants": 784,
+  "duration_median_days": 5.343385416666667,
+  "duration_mean_days": 28.469142824074073,
+  "duration_p95_days": 163.81493749999987,
+  "duration_max_days": 422.3239467592593,
+  "long_cases": 53,
+  "cases_with_repeats": 744,
+  "repeated_events": 5624,
+  "self_loop_occurrences": 1034,
+  "short_return_occurrences": 1324,
+  "zero_time_transitions": 4447,
+  "bottleneck_min_transition_count": 10,
+  "cases_with_release": 782,
+  "cases_ending_with_release": 486,
+  "cases_ending_with_return_er": 291,
+  "median_days_to_first_release": 5.604166666666666,
+  "release_route_min_cases": 3,
+  "frequent_release_routes": 6,
+  "typical_case": "BHA",
+  "most_repetitions_case": "NGA",
+  "top3_long_cases": [
+    "HG",
+    "VAA",
+    "ZS"
+  ],
+  "simplified_graph_edges": 25,
+  "simplified_graph_transition_coverage_percent": 84.93363456650664,
+  "quality": {
+    "input_events": 15214,
+    "removed_invalid_events": 0,
+    "identical_rows_preserved": 7,
+    "backward_timestamps_in_source": 0,
+    "cases_before_cleaning": 1050,
+    "cases_after_cleaning": 1050
+  },
+  "source": {
+    "doi": "https://doi.org/10.4121/uuid:915d2bfb-7e84-49ad-a286-dc35f063a460",
+    "sha256": "709c52340306415952811b9b9c5dc6bcc8f8d47d583eba39df9a538459dc543a",
+    "file": "sepsis.xes.gz"
+  },
+  "environment": {
+    "python": "3.13.9",
+    "pm4py": "2.7.23.12",
+    "pandas": "2.3.3",
+    "matplotlib": "3.10.9",
+    "graphviz": "dot - graphviz version 12.1.0 (20240811.2233)"
+  }
+}

@@ -1,0 +1,17 @@
+concept:name,event_count,case_count,repeat_cases,repeated_events
+Leucocytes,3383,1012,677,2371
+CRP,3262,1007,692,2255
+LacticAcid,1466,860,172,606
+Admission NC,1182,800,313,382
+ER Triage,1053,1050,3,3
+ER Registration,1050,1050,0,0
+ER Sepsis Triage,1049,1049,0,0
+IV Antibiotics,823,823,0,0
+IV Liquid,753,753,0,0
+Release A,671,671,0,0
+Return ER,294,294,0,0
+Admission IC,117,110,7,7
+Release B,56,56,0,0
+Release C,25,25,0,0
+Release D,24,24,0,0
+Release E,6,6,0,0

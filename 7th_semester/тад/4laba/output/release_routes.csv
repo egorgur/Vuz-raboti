@@ -1,0 +1,7 @@
+variant,case_count,median_days,min_days,max_days,event_count,last_activity,ends_with_release,share_percent,is_rare
+ER Registration → ER Triage → ER Sepsis Triage → Leucocytes → LacticAcid → CRP → IV Liquid → IV Antibiotics → Admission NC → CRP → Leucocytes → Release A,4,2.480677083,1.053692130,3.857789352,12,Release A,True,0.380952381,False
+ER Registration → ER Triage → ER Sepsis Triage → Leucocytes → CRP → Admission NC → Release A,5,3.172326389,1.849988426,5.205532407,7,Release A,True,0.476190476,False
+ER Registration → ER Triage → ER Sepsis Triage → CRP → Leucocytes → Admission NC → Release A,4,3.661979167,2.500046296,5.030868056,7,Release A,True,0.380952381,False
+ER Registration → ER Triage → ER Sepsis Triage → LacticAcid → Leucocytes → CRP → IV Liquid → IV Antibiotics → Admission NC → Release A,4,3.777019676,1.597581019,4.969560185,10,Release A,True,0.380952381,False
+ER Registration → ER Triage → ER Sepsis Triage → Leucocytes → CRP → LacticAcid → IV Liquid → IV Antibiotics → Admission NC → Leucocytes → CRP → Release A,4,3.815700231,2.043252315,8.926956019,12,Release A,True,0.380952381,False
+ER Registration → ER Triage → ER Sepsis Triage → CRP → LacticAcid → Leucocytes → IV Liquid → IV Antibiotics → Admission NC → Release A,3,3.848553241,2.960636574,4.897245370,10,Release A,True,0.285714286,False

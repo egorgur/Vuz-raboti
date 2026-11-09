@@ -1,0 +1,23 @@
+[project]
+name = "process-mining-lab"
+version = "0.1.0"
+description = "Воспроизводимый анализ журнала Sepsis Cases"
+requires-python = ">=3.13,<3.14"
+dependencies = [
+    "pm4py==2.7.23.12",
+    "pandas==2.3.3",
+    "matplotlib==3.10.9",
+    "graphviz==0.21",
+    # pandas 2.3 uses NumPy datetime operations deprecated in NumPy 2.5.
+    "numpy<2.5",
+]
+
+[dependency-groups]
+dev = ["pytest==8.4.2", "ruff==0.14.14"]
+
+[tool.ruff]
+line-length = 100
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]
