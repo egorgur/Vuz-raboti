@@ -1,4 +1,16 @@
-"""Анализ Sepsis Cases: python analyze.py (пути по умолчанию — рядом со скриптом)."""
+"""Анализ Sepsis Cases: python analyze.py (пути по умолчанию — рядом со скриптом).
+
+Этапы Process mining в этом скрипте:
+1. Извлечение данных — ensure_dataset, pm4py.read_xes в main.
+2. Предобработка журнала событий — prepare_events (Задание 1).
+3. Обнаружение модели процесса (discovery) — пары соседних событий в analyze_events
+   и DFG в save_figures (Задание 2).
+4. Улучшение (enhancement) — частоты и время на рёбрах DFG, длительности, узкие места,
+   циклы, оптимальные пути, долгие случаи (Задания 2–3).
+5. Отклонения — варианты процесса; это неформальная замена проверки соответствия
+   (conformance checking): эталонной модели нет, fitness и precision не считаются.
+Отслеживание (operational support) не реализовано: анализ выполняется по завершённому журналу.
+"""
 
 import argparse
 import hashlib
@@ -36,6 +48,7 @@ def sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
 
+#  Этап 1. Извлечение данных: получение журнала событий XES и проверка целостности 
 def ensure_dataset(path: Path) -> None:
     if path.exists():
         if sha256(path) != DATA_SHA256:
@@ -52,6 +65,9 @@ def ensure_dataset(path: Path) -> None:
         temporary.replace(path)
 
 
+#  Этап 2. Предобработка журнала событий (Задание 1) 
+# Оставляем три обязательных поля (случай, действие, время), чистим пропуски и даты,
+# упорядочиваем события внутри случая. Повторы не удаляем — это циклы процесса.
 def prepare_events(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     missing = {CASE, ACTIVITY, TIME} - set(raw.columns)
     if missing:
@@ -80,8 +96,10 @@ def prepare_events(raw: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     return events, quality
 
 
+#  Этапы 3–5. Обнаружение, улучшение и поиск отклонений 
 def analyze_events(events: pd.DataFrame) -> tuple[dict[str, pd.DataFrame], dict]:
     grouped = events.groupby(CASE, sort=False)
+    # --- Улучшение: длительность каждого случая (трассы), время до и после первой выписки ---
     cases = grouped.agg(
         start=(TIME, "first"),
         end=(TIME, "last"),
@@ -102,9 +120,12 @@ def analyze_events(events: pd.DataFrame) -> tuple[dict[str, pd.DataFrame], dict]
     cases["days_after_first_release"] = (
         cases["end"] - cases["first_release"]
     ).dt.total_seconds() / 86400
+    # --- Улучшение: долгие экземпляры — длительность строго выше 95-го процентиля ---
     threshold = float(cases["duration_days"].quantile(0.95))
     cases["is_long"] = cases["duration_days"] > threshold
 
+    # --- Обнаружение: пары непосредственно следующих событий одного случая = рёбра DFG ---
+    # Улучшение: на каждое ребро наносятся частота и статистика интервала (медиана, P95...).
     steps = events.copy()
     steps["target"] = grouped[ACTIVITY].shift(-1)
     steps["next_time"] = grouped[TIME].shift(-1)
@@ -124,6 +145,9 @@ def analyze_events(events: pd.DataFrame) -> tuple[dict[str, pd.DataFrame], dict]
         .sort_values(["count", "source", "target"], ascending=[False, True, True])
     )
 
+    # --- Отклонения: варианты процесса (уникальные последовательности действий) ---
+    # Неформальная замена проверки соответствия: редкие варианты, нетипичные начала
+    # и окончания ищутся относительно основного потока, эталонной модели нет.
     variants = (
         cases.groupby("variant", sort=True)
         .agg(
@@ -140,6 +164,8 @@ def analyze_events(events: pd.DataFrame) -> tuple[dict[str, pd.DataFrame], dict]
     )
     variants["share_percent"] = 100 * variants["case_count"] / len(cases)
     variants["is_rare"] = variants["case_count"] == 1
+    # --- Улучшение: оптимальные пути — повторяющиеся (≥ 3 случаев) варианты с выпиской
+    # в конце, по возрастанию медианной длительности ---
     # Это только сравнение наблюдаемых маршрутов с выпиской в конце, не клиническая оценка.
     min_route_cases = 3
     release_routes = variants.loc[
@@ -149,6 +175,8 @@ def analyze_events(events: pd.DataFrame) -> tuple[dict[str, pd.DataFrame], dict]
         ascending=[True, True, False, True],
     )
 
+    # --- Улучшение: циклы — повторы действий в случае, самопереходы A → A,
+    # короткие возвраты A → B → A ---
     activity_counts = events.groupby([CASE, ACTIVITY]).size().rename("count").reset_index()
     activities = (
         activity_counts.groupby(ACTIVITY)
@@ -172,10 +200,14 @@ def analyze_events(events: pd.DataFrame) -> tuple[dict[str, pd.DataFrame], dict]
     long_cases = cases.loc[cases["is_long"]].sort_values(
         ["duration_days", CASE], ascending=[False, True]
     )
+    # --- Улучшение: узкие места — частые переходы (≥ 1 % случаев, но не меньше 5)
+    # по убыванию медианного интервала ---
     min_transition_count = max(5, int(len(cases) * 0.01))
     bottlenecks = transitions.loc[transitions["count"] >= min_transition_count].sort_values(
         ["median_hours", "count", "source", "target"], ascending=[False, False, True, True]
     )
+    # --- Улучшение: разбор отдельных трасс — типичная по длительности,
+    # с максимумом повторов и три самых долгих; интервал до каждого события ---
     median = float(cases["duration_days"].median())
     typical = (cases["duration_days"] - median).abs().idxmin()
     repeat_case = cases.sort_values(
@@ -241,7 +273,9 @@ def analyze_events(events: pd.DataFrame) -> tuple[dict[str, pd.DataFrame], dict]
     return tables, summary
 
 
+#  Этап 3. Обнаружение модели процесса и её визуализация (Задание 2) 
 def save_figures(events: pd.DataFrame, tables: dict, output: Path) -> dict:
+    # --- Обнаружение: DFG средствами PM4Py и сверка с независимым расчётом переходов ---
     dfg, starts, ends = pm4py.discover_dfg(events)
     transitions = tables["transitions"]
     expected = {(row.source, row.target): row.count for row in transitions.itertuples()}
@@ -250,6 +284,8 @@ def save_figures(events: pd.DataFrame, tables: dict, output: Path) -> dict:
     medians = {(row.source, row.target): row.median_hours for row in transitions.itertuples()}
     counts = events[ACTIVITY].value_counts().to_dict()
     selected = set(zip(transitions.head(25)["source"], transitions.head(25)["target"]))
+    # --- Улучшение: на граф наносятся частоты (frequency) или медианные интервалы (median);
+    # full — все 115 рёбер, top25 — упрощённый граф только для читаемости ---
     # Graphviz сохраняет точные частоты вершин даже при фильтрации рёбер.
     for suffix, edges in (("full", set(dfg)), ("top25", selected)):
         nodes = sorted({node for edge in edges for node in edge})
@@ -286,6 +322,7 @@ def save_figures(events: pd.DataFrame, tables: dict, output: Path) -> dict:
                     color="#a54237" if measure == "median" and hours >= 24 else "#52616b",
                 )
             graph.render(str(output / f"dfg_{measure}_{suffix}"), cleanup=True)
+    # --- Улучшение: распределения полной длительности и времени до первой выписки ---
     cases = tables["cases"]
     fig, axes = plt.subplots(1, 2, figsize=(12, 4), layout="constrained")
     axes[0].hist(cases["duration_days"], bins=45, color="#397b96", edgecolor="white")
@@ -314,14 +351,18 @@ def main() -> None:
     args = parser.parse_args()
     if shutil.which("dot") is None:
         parser.error("Для графов нужен системный Graphviz (команда dot)")
+    # Этап 1. Извлечение данных: журнал событий в формате XES.
     if args.input.resolve() == (BASE / "data" / "sepsis.xes.gz").resolve():
         ensure_dataset(args.input)
     raw = pm4py.read_xes(str(args.input), show_progress_bar=False)
+    # Этап 2. Предобработка.
     events, quality = prepare_events(raw)
+    # Этапы 3–5. Переходы, варианты, узкие места, циклы, оптимальные пути, долгие случаи.
     tables, summary = analyze_events(events)
     args.output.mkdir(parents=True, exist_ok=True)
     for name, table in tables.items():
         table.to_csv(args.output / f"{name}.csv", index=False, float_format="%.9f")
+    # Этап 3 (визуализация) и улучшение: графы DFG и гистограммы длительностей.
     summary.update(save_figures(events, tables, args.output))
     summary["quality"] = quality
     summary["source"] = {

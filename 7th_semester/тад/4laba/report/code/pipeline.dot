@@ -1,0 +1,22 @@
+digraph pipeline {
+  rankdir=LR;
+  graph [fontname="Times New Roman", fontsize=14, nodesep=0.35, ranksep=0.45];
+  node  [shape=box, style="rounded,filled", fillcolor="#edf3f6", fontname="Times New Roman", fontsize=14];
+  edge  [fontname="Times New Roman", fontsize=12, color="#52616b"];
+
+  xes   [label="Журнал событий\nsepsis.xes.gz\n(проверка SHA-256)", fillcolor="#dcebdc"];
+  prep  [label="Предобработка\nполя, даты, UTC,\nсортировка"];
+  steps [label="Пары соседних\nсобытий\n(переходы)"];
+  dfg   [label="Графы DFG\nчастотный\nи временной"];
+  stat  [label="Анализ\nдлительности, узкие места,\nповторы, варианты"];
+  ex    [label="Разбор\nотдельных\nслучаев"];
+  out   [label="Результаты\nCSV, PNG/SVG,\nsummary.json", fillcolor="#eadede"];
+
+  xes -> prep -> steps;
+  steps -> dfg;
+  steps -> stat;
+  stat -> ex;
+  dfg -> out;
+  stat -> out;
+  ex -> out;
+}

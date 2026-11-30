@@ -1,0 +1,15 @@
+uv sync --locked                 
+uv run --locked python analyze.py  
+uv run --locked pytest -q          
+
+import pandas as pd
+pd.read_csv("output/cases.csv").query("is_long").last_activity.value_counts()
+
+
+
+
+
+
+
+
+https://data.4tu.nl/articles/_/12707639/1
