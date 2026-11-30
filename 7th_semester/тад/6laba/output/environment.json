@@ -1,0 +1,33 @@
+{
+  "python": "3.11.13",
+  "packages": {
+    "mpe2": "1.1.0",
+    "pettingzoo": "1.25.0",
+    "ray": "2.40.0",
+    "torch": "2.5.1",
+    "gymnasium": "1.0.0",
+    "numpy": "1.26.4",
+    "pyarrow": "17.0.0",
+    "pygame-ce": "2.5.8"
+  },
+  "platform": "Linux-7.3.3-100.fc43.x86_64-x86_64-with-glibc2.42",
+  "cpu": "12th Gen Intel(R) Core(TM) i5-12400F",
+  "torch_threads": 2,
+  "device": "cpu",
+  "remote_env_runners": 0,
+  "rllib_api_stack": "old API, explicitly disabled RLModule/Learner and ConnectorV2",
+  "deterministic_algorithms": true,
+  "observation_shape": [
+    18
+  ],
+  "action_space": "Discrete(5)",
+  "observation": "own velocity(2), own position(2), relative landmark positions(6), relative other-agent positions(4), other-agent communication(4)",
+  "actions": {
+    "0": "no-op",
+    "1": "left",
+    "2": "right",
+    "3": "down",
+    "4": "up"
+  },
+  "reward_formula": "r_i=-(1-local_ratio)*sum_landmarks min_agents distance - local_ratio*collisions_i; collisions_i excludes self and counts every other overlapping agent"
+}

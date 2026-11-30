@@ -1,0 +1,6 @@
+{
+  "baseline_val_pct": 76.58,
+  "repeated_val_pct": 76.58,
+  "all_state_tensors_equal": true,
+  "note": "Full baseline training repeated with identical initialization, augmentation and batch order; timing is measured separately twice for each model."
+}

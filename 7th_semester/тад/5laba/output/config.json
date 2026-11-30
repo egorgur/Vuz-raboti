@@ -1,0 +1,27 @@
+{
+  "config": {
+    "seed": 42,
+    "teacher_epochs": 25,
+    "student_epochs": 15,
+    "fine_epochs": 3,
+    "qat_epochs": 3,
+    "batch_size": 256,
+    "threads": 2,
+    "workers": 2,
+    "learning_rate": 0.05,
+    "calibration_samples": 1024,
+    "pruning_step": 0.15,
+    "pruning_iterations": 3,
+    "max_drop_pp": 2.0,
+    "benchmark_repeats": 80,
+    "benchmark_warmup": 15,
+    "throughput_batch": 64,
+    "backend": "x86",
+    "smoke": false,
+    "verify_repeat": true
+  },
+  "source_sha256": {
+    "core.py": "516cd9e7c23b3ea7d2cc6cbcb5c9e6f6349139ee21a4ed1392f59ab40ba49bf3",
+    "experiment.py": "9d83d7bf1b10568b3f9a0d1e2518a4fbb6849b82d4636d149f4c1702e73413f0"
+  }
+}

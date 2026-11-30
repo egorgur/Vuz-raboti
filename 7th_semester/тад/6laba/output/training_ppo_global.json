@@ -1,0 +1,15 @@
+{
+  "regime": "ppo_global",
+  "training_local_ratio": 0.0,
+  "training_seed": 42,
+  "env_steps": 100000,
+  "agent_steps": 300000,
+  "iterations": 50,
+  "seconds": 147.50589748700077,
+  "parameters": 11142,
+  "initial_weights_sha256": "3f2321c30b190ada783e8c6d2caf1feca04200ece3e720488ec1cae0a3473725",
+  "final_weights_sha256": "4d03cec45ab335931c1e84632586a11e4b097b197d369d300e1515a82aabdb8f",
+  "restored_weights_sha256": "4d03cec45ab335931c1e84632586a11e4b097b197d369d300e1515a82aabdb8f",
+  "checkpoint": "checkpoints/ppo_global",
+  "checkpoint_reload_equal": true
+}

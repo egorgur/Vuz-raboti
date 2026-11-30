@@ -1,0 +1,6 @@
+.venv/
+.ruff_cache/
+data/
+output/checkpoints/
+output-smoke/
+*.log

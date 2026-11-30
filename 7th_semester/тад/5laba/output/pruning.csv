@@ -1,0 +1,3 @@
+iteration,channels,removed_fraction,reference_val_pct,val_before_pct,val_after_pct,drop_pp
+1,27-54-108,0.15625,79.0,41.4,77.58,1.4200000000000017
+2,23-46-92,0.28125,79.0,34.22,76.4,2.5999999999999943

@@ -1,0 +1,20 @@
+{
+  "scope": "Repeated evaluation of same fixed checkpoints and same episode seeds, NOT independent training repeats",
+  "policies": [
+    {
+      "policy": "random",
+      "n_episodes": 20,
+      "all_metrics_equal": true
+    },
+    {
+      "policy": "ppo_global",
+      "n_episodes": 20,
+      "all_metrics_equal": true
+    },
+    {
+      "policy": "ppo_mixed",
+      "n_episodes": 20,
+      "all_metrics_equal": true
+    }
+  ]
+}

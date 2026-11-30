@@ -1,0 +1,20 @@
+{
+  "team_return": {
+    "mean_difference": 6.457884480212327,
+    "sample_std": 12.170295094036485,
+    "mixed_better_episodes": 14,
+    "n_episodes": 20
+  },
+  "coverage_distance": {
+    "mean_difference": 0.01301795412484007,
+    "sample_std": 0.4212149816811604,
+    "mixed_better_episodes": 8,
+    "n_episodes": 20
+  },
+  "collision_pairs": {
+    "mean_difference": -20.35,
+    "sample_std": 12.537417680896779,
+    "mixed_better_episodes": 18,
+    "n_episodes": 20
+  }
+}

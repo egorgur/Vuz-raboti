@@ -1,0 +1,45 @@
+{
+  "variant": "Б1 — командная награда",
+  "recorded_before_training": true,
+  "hypothesis": "Общая награда local_ratio=0.0 непосредственно стимулирует уменьшение суммы расстояний от целей до ближайших агентов; смешанная local_ratio=0.5 дополнительно штрафует локальные столкновения. Ожидается, что смешанная награда уменьшит число столкновений, но может ухудшить покрытие целей относительно чисто общей награды. Проверяем обе метрики при едином тестовом local_ratio=0.5; отсутствие ожидаемого эффекта также является допустимым результатом.",
+  "environment": {
+    "name": "mpe2.simple_spread_v3",
+    "interface": "PettingZoo Parallel API",
+    "N": 3,
+    "max_cycles": 50,
+    "continuous_actions": false
+  },
+  "training_local_ratios": [0.0, 0.5],
+  "evaluation_local_ratio": 0.5,
+  "training_seed": 42,
+  "random_baseline_seeds": [1001, 1002, 1003, 1004, 1005],
+  "evaluation_seeds": [2001, 2002, 2003, 2004, 2005, 2006, 2007, 2008, 2009, 2010, 2011, 2012, 2013, 2014, 2015, 2016, 2017, 2018, 2019, 2020],
+  "evaluation_actions": "PPO: explore=False (argmax); Random: uniform discrete, episode-local RNG seeded by episode seed",
+  "policy_mapping": "Все три агента используют одну общую политику shared, без идентификатора агента на входе; отдельная value-сеть той же ширины, децентрализованные локальные наблюдения, не централизованный critic.",
+  "training_budget": {
+    "environment_steps_per_regime": 100000,
+    "count_steps_by": "env_steps",
+    "expected_agent_steps_per_regime": 300000,
+    "train_batch_size": 2000,
+    "rollout_fragment_length": 50,
+    "num_epochs": 10,
+    "minibatch_size": 300,
+    "learning_rate": 0.0003,
+    "gamma": 0.99,
+    "lambda": 0.95,
+    "entropy_coeff": 0.01,
+    "clip_param": 0.2,
+    "hidden_layers": [64, 64],
+    "activation": "tanh",
+    "num_env_runners": 0,
+    "torch_threads": 2,
+    "device": "cpu"
+  },
+  "metrics": {
+    "team_return": "sum_t mean_i reward_i(t); среднее по трём агентам на шаге, сумма по 50 шагам; итоговый отчёт усредняет по эпизодам",
+    "coverage_distance": "mean_t sum_landmarks min_agents euclidean_distance; измеряется после каждого совместного шага; меньше — лучше",
+    "collision_pairs": "sum_t sum_{i<j} I(distance(i,j) < radius_i + radius_j); неупорядоченные пары, один счёт на пару за шаг; меньше — лучше",
+    "paired_differences": "Показатели PPO local_ratio=0.5 минус PPO local_ratio=0.0 на одинаковых 20 тестовых seed; seed оценки — повторы начальных условий, а не независимые обучения"
+  },
+  "selection_rule": "Финальный чекпойнт по одинаковому бюджету, без подбора по тестовым seed и без выбора лучшей награды среди несопоставимых обучающих reward. Один seed обучения; выводы не доказывают устойчивость по разным инициализациям обучения."
+}

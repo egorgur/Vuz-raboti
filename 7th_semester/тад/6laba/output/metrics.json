@@ -1,0 +1,32 @@
+[
+  {
+    "policy": "random",
+    "n_episodes": 20,
+    "team_return_mean": -56.13435230115185,
+    "team_return_std": 13.483921174459732,
+    "coverage_distance_mean": 2.2213740920460743,
+    "coverage_distance_std": 0.5417223516179518,
+    "collision_pairs_mean": 1.8,
+    "collision_pairs_std": 1.908430051942668
+  },
+  {
+    "policy": "ppo_global",
+    "n_episodes": 20,
+    "team_return_mean": -40.94427191631769,
+    "team_return_std": 13.630481024385656,
+    "coverage_distance_mean": 1.329104209986041,
+    "coverage_distance_std": 0.5097253070900909,
+    "collision_pairs_mean": 23.15,
+    "collision_pairs_std": 12.432025706130709
+  },
+  {
+    "policy": "ppo_mixed",
+    "n_episodes": 20,
+    "team_return_mean": -34.486387436105375,
+    "team_return_std": 9.942825850260709,
+    "coverage_distance_mean": 1.3421221641108811,
+    "coverage_distance_std": 0.3704014223463053,
+    "collision_pairs_mean": 2.8,
+    "collision_pairs_std": 4.490926524964706
+  }
+]

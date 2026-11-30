@@ -1,0 +1,9 @@
+{
+  "n_episodes": 5,
+  "team_return_mean": -50.7866550309166,
+  "team_return_std": 14.27684597400977,
+  "coverage_distance_mean": 2.010132867903331,
+  "coverage_distance_std": 0.5786307890456763,
+  "collision_pairs_mean": 1.6,
+  "collision_pairs_std": 2.6076809620810595
+}

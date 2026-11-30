@@ -1,0 +1,5 @@
+name,temperature,alpha,val_accuracy_pct
+kd_t2_a0.5,2.0,0.5,78.26
+kd_t2_a0.9,2.0,0.9,78.82
+kd_t4_a0.5,4.0,0.5,78.56
+kd_t4_a0.9,4.0,0.9,79.0
