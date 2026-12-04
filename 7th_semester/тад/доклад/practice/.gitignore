@@ -1,0 +1,4 @@
+.venv/
+airflow_home/
+data/
+__pycache__/
