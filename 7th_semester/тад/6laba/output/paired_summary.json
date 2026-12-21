@@ -1,20 +1,20 @@
 {
   "team_return": {
-    "mean_difference": 6.457884480212327,
-    "sample_std": 12.170295094036485,
-    "mixed_better_episodes": 14,
+    "mean_difference": 3.8721698956332924,
+    "sample_std": 11.407114278677904,
+    "mixed_better_episodes": 12,
     "n_episodes": 20
   },
   "coverage_distance": {
-    "mean_difference": 0.01301795412484007,
-    "sample_std": 0.4212149816811604,
-    "mixed_better_episodes": 8,
+    "mean_difference": 0.057113204174668385,
+    "sample_std": 0.4104471084789008,
+    "mixed_better_episodes": 9,
     "n_episodes": 20
   },
   "collision_pairs": {
-    "mean_difference": -20.35,
-    "sample_std": 12.537417680896779,
-    "mixed_better_episodes": 18,
+    "mean_difference": -15.9,
+    "sample_std": 9.66218892057292,
+    "mixed_better_episodes": 17,
     "n_episodes": 20
   }
 }

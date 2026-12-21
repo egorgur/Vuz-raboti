@@ -80,7 +80,7 @@
     "selection_rule": "Финальный чекпойнт по одинаковому бюджету, без подбора по тестовым seed и без выбора лучшей награды среди несопоставимых обучающих reward. Один seed обучения; выводы не доказывают устойчивость по разным инициализациям обучения."
   },
   "environment": {
-    "python": "3.11.13",
+    "python": "3.11.10",
     "packages": {
       "mpe2": "1.1.0",
       "pettingzoo": "1.25.0",
@@ -91,8 +91,8 @@
       "pyarrow": "17.0.0",
       "pygame-ce": "2.5.8"
     },
-    "platform": "Linux-7.3.3-100.fc43.x86_64-x86_64-with-glibc2.42",
-    "cpu": "12th Gen Intel(R) Core(TM) i5-12400F",
+    "platform": "Linux-6.17.10-100.fc41.x86_64-x86_64-with-glibc2.40",
+    "cpu": "11th Gen Intel(R) Core(TM) i3-1125G4 @ 2.00GHz",
     "torch_threads": 2,
     "device": "cpu",
     "remote_env_runners": 0,
@@ -120,11 +120,11 @@
       "env_steps": 100000,
       "agent_steps": 300000,
       "iterations": 50,
-      "seconds": 147.50589748700077,
+      "seconds": 265.82063944499987,
       "parameters": 11142,
-      "initial_weights_sha256": "3f2321c30b190ada783e8c6d2caf1feca04200ece3e720488ec1cae0a3473725",
-      "final_weights_sha256": "4d03cec45ab335931c1e84632586a11e4b097b197d369d300e1515a82aabdb8f",
-      "restored_weights_sha256": "4d03cec45ab335931c1e84632586a11e4b097b197d369d300e1515a82aabdb8f",
+      "initial_weights_sha256": "57680f93289173fa2107e190675ec9c5ff88b87ce3e87bc422a5d706b98bddae",
+      "final_weights_sha256": "188b26603196bab3f32802d4ce145bfccffd4c0d5c16a805a88bcd8a7b824c4b",
+      "restored_weights_sha256": "188b26603196bab3f32802d4ce145bfccffd4c0d5c16a805a88bcd8a7b824c4b",
       "checkpoint": "checkpoints/ppo_global",
       "checkpoint_reload_equal": true
     },
@@ -135,11 +135,11 @@
       "env_steps": 100000,
       "agent_steps": 300000,
       "iterations": 50,
-      "seconds": 145.14472744300292,
+      "seconds": 252.39908746499987,
       "parameters": 11142,
-      "initial_weights_sha256": "3f2321c30b190ada783e8c6d2caf1feca04200ece3e720488ec1cae0a3473725",
-      "final_weights_sha256": "10f73540a9aa1b8732c29472428b943fa8c58d7b3bce12d98880609a6ac06f7b",
-      "restored_weights_sha256": "10f73540a9aa1b8732c29472428b943fa8c58d7b3bce12d98880609a6ac06f7b",
+      "initial_weights_sha256": "57680f93289173fa2107e190675ec9c5ff88b87ce3e87bc422a5d706b98bddae",
+      "final_weights_sha256": "441c979e530f8b4517d2af24378c001cfb10423fc214853a041f3b58e06bd64e",
+      "restored_weights_sha256": "441c979e530f8b4517d2af24378c001cfb10423fc214853a041f3b58e06bd64e",
       "checkpoint": "checkpoints/ppo_mixed",
       "checkpoint_reload_equal": true
     }
@@ -161,41 +161,41 @@
     {
       "policy": "ppo_global",
       "n_episodes": 20,
-      "team_return_mean": -40.94427191631769,
-      "team_return_std": 13.630481024385656,
-      "coverage_distance_mean": 1.329104209986041,
-      "coverage_distance_std": 0.5097253070900909,
-      "collision_pairs_mean": 23.15,
-      "collision_pairs_std": 12.432025706130709
+      "team_return_mean": -39.640975595668955,
+      "team_return_std": 10.854566427856984,
+      "coverage_distance_mean": 1.356305690493425,
+      "coverage_distance_std": 0.45992016572613753,
+      "collision_pairs_mean": 17.2,
+      "collision_pairs_std": 9.428958752582107
     },
     {
       "policy": "ppo_mixed",
       "n_episodes": 20,
-      "team_return_mean": -34.486387436105375,
-      "team_return_std": 9.942825850260709,
-      "coverage_distance_mean": 1.3421221641108811,
-      "coverage_distance_std": 0.3704014223463053,
-      "collision_pairs_mean": 2.8,
-      "collision_pairs_std": 4.490926524964706
+      "team_return_mean": -35.768805700035664,
+      "team_return_std": 13.329631401909992,
+      "coverage_distance_mean": 1.413418894668093,
+      "coverage_distance_std": 0.526248689541585,
+      "collision_pairs_mean": 1.3,
+      "collision_pairs_std": 2.3863647755750304
     }
   ],
   "paired_differences": {
     "team_return": {
-      "mean_difference": 6.457884480212327,
-      "sample_std": 12.170295094036485,
-      "mixed_better_episodes": 14,
+      "mean_difference": 3.8721698956332924,
+      "sample_std": 11.407114278677904,
+      "mixed_better_episodes": 12,
       "n_episodes": 20
     },
     "coverage_distance": {
-      "mean_difference": 0.01301795412484007,
-      "sample_std": 0.4212149816811604,
-      "mixed_better_episodes": 8,
+      "mean_difference": 0.057113204174668385,
+      "sample_std": 0.4104471084789008,
+      "mixed_better_episodes": 9,
       "n_episodes": 20
     },
     "collision_pairs": {
-      "mean_difference": -20.35,
-      "sample_std": 12.537417680896779,
-      "mixed_better_episodes": 18,
+      "mean_difference": -15.9,
+      "sample_std": 9.66218892057292,
+      "mixed_better_episodes": 17,
       "n_episodes": 20
     }
   },
@@ -213,19 +213,19 @@
       "policy": "ppo_global",
       "seed": 2001,
       "gif": "replays/ppo_global_seed2001.gif",
-      "coverage_distance": 1.7448053367920644,
-      "final_coverage_distance": 1.622643101702873,
+      "coverage_distance": 1.7054452096732573,
+      "final_coverage_distance": 1.508683074531391,
       "collision_pairs": 1,
-      "qualitative_observation": "В кадрах шагов 25 и 50 все три синих агента находятся в правой половине поля; левая серая цель остаётся далеко от ближайшего агента. Положения на этих двух кадрах меняются мало: центры соответствующих кругов смещаются примерно на 6–7 пикселей. Полного распределения по трём целям в конечном кадре нет. Это наблюдение по кадрам, а не утверждение о неподвижности между ними."
+      "qualitative_observation": "В кадрах шагов 25 и 50 все три синих агента находятся в правой половине поля: два из них стоят вплотную к правым целям (верхней и средней), третий располагается ниже них, рядом с целью его нет. Левая цель остаётся далеко от ближайшего агента, поэтому полного распределения по трём целям в конечном кадре нет. Положения агентов на кадрах шагов 25 и 50 почти совпадают; это наблюдение по кадрам, а не утверждение о неподвижности между ними."
     },
     {
       "policy": "ppo_mixed",
       "seed": 2001,
       "gif": "replays/ppo_mixed_seed2001.gif",
-      "coverage_distance": 1.7875907312260129,
-      "final_coverage_distance": 1.6013296107113484,
-      "collision_pairs": 6,
-      "qualitative_observation": "В кадрах шагов 25 и 50 верхний агент расположен выше, чем при global; два нижних агента заметно меняют положения между этими кадрами (центры смещаются примерно на 30 и 41 пиксель). Левая цель всё ещё остаётся далеко от ближайшего агента: полного распределения по трём целям в конечном кадре нет. Само расположение на трёх кадрах не позволяет восстановить все шесть парных контактов эпизода."
+      "coverage_distance": 2.2870989974007814,
+      "final_coverage_distance": 2.214282485875904,
+      "collision_pairs": 1,
+      "qualitative_observation": "В кадрах шагов 25 и 50 верхний агент остаётся вблизи своей начальной позиции, а два нижних агента смещены вниз и находятся вплотную друг к другу в нижней центральной части поля. Ни один агент не подошёл вплотную ни к одной из трёх целей, поэтому D̄ этого эпизода близко к уровню Random. Положения на кадрах шагов 25 и 50 почти совпадают. По трём кадрам нельзя определить, на каком шаге зарегистрирован единственный парный контакт эпизода."
     }
   ]
 }

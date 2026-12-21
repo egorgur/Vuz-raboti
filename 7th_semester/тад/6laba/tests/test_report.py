@@ -76,3 +76,17 @@ def test_report_rejects_unequal_training_budgets(monkeypatch):
     monkeypatch.setattr(report, "read_json", changed)
     with pytest.raises(ValueError, match="ppo_global/env_steps"):
         report.load_results(OUTPUT)
+
+
+def test_report_rejects_inconsistent_critic_diagnostics(monkeypatch):
+    read_json = report.read_json
+
+    def changed(path):
+        value = read_json(path)
+        if path.name == "critic_diagnostics.json":
+            value["policies"][0]["n_states"] = 10
+        return value
+
+    monkeypatch.setattr(report, "read_json", changed)
+    with pytest.raises(ValueError, match="диагностика критика"):
+        report.load_results(OUTPUT)

@@ -1,5 +1,5 @@
 {
-  "python": "3.11.13",
+  "python": "3.11.10",
   "packages": {
     "mpe2": "1.1.0",
     "pettingzoo": "1.25.0",
@@ -10,8 +10,8 @@
     "pyarrow": "17.0.0",
     "pygame-ce": "2.5.8"
   },
-  "platform": "Linux-7.3.3-100.fc43.x86_64-x86_64-with-glibc2.42",
-  "cpu": "12th Gen Intel(R) Core(TM) i5-12400F",
+  "platform": "Linux-6.17.10-100.fc41.x86_64-x86_64-with-glibc2.40",
+  "cpu": "11th Gen Intel(R) Core(TM) i3-1125G4 @ 2.00GHz",
   "torch_threads": 2,
   "device": "cpu",
   "remote_env_runners": 0,
