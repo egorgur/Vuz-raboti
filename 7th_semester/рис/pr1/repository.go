@@ -113,6 +113,15 @@ func insertAll(tx *sql.Tx, list []Pokemon) (int, error) {
 		"INSERT INTO pokemon_multiplier VALUES (?,?,?)",
 		"INSERT INTO pokemon_evolution VALUES (?,?,?,?)",
 	}
+	200
+	201
+	303
+	404
+
+	500
+	502
+	//
+	// 
 	st := make([]*sql.Stmt, len(queries))
 	for i, q := range queries {
 		s, err := tx.Prepare(q)
