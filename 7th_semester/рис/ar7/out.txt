@@ -1,0 +1,38 @@
+POST /readers                        201  {"id": 1, "name": "Иван", "email": "ivan@example.com", "phone": "+799900011...
+POST /books (дубль ISBN)             409  {"type": "https://api.library.example/problems/duplicate-isbn", "title": "К...
+GET /books?author=булгаков&sort=-year&size=1
+                                     200  total=2, items=['Мастер и Маргарита'], links=['self', 'first', 'last', 'next']
+GET /books/1                         200  {"id": 1, "title": "Мастер и Маргарита", "author": "Булгаков", "isbn": "978...
+GET /books/1 If-None-Match           304  
+GET /books/99                        404  {"type": "https://api.library.example/problems/not-found", "title": "Ресурс...
+POST /loans Idempotency-Key          201  {"id": 1, "bookId": 1, "readerId": 1, "issuedAt": "2026-12-21T12:35:30+00:0...
+POST /loans повтор с тем же ключом   200  {"id": 1, "bookId": 1, "readerId": 1, "issuedAt": "2026-12-21T12:35:30+00:0...
+POST /loans без ключа (книга выдана) 409  {"type": "https://api.library.example/problems/book-not-available", "title"...
+DELETE /books/1 (книга на руках)     409  {"type": "https://api.library.example/problems/book-on-loan", "title": "Кон...
+PUT /loans/1/return                  200  {"id": 1, "bookId": 1, "readerId": 1, "issuedAt": "2026-12-21T12:35:30+00:0...
+PUT /loans/1/return повтор           200  {"id": 1, "bookId": 1, "readerId": 1, "issuedAt": "2026-12-21T12:35:30+00:0...
+PUT /books/1 If-Match устаревший     412  {"type": "https://api.library.example/problems/precondition-failed", "title...
+DELETE /books/5                      204  
+DELETE /books/5 повтор               204  
+POST /readers (ошибки валидации)     422  application/problem+json
+{
+  "type": "https://api.library.example/problems/validation-error",
+  "title": "Ошибка валидации",
+  "status": 422,
+  "detail": "Тело запроса содержит недопустимые значения",
+  "instance": "/readers",
+  "errors": [
+    {
+      "field": "name",
+      "message": "String should have at least 1 character"
+    },
+    {
+      "field": "email",
+      "message": "value is not a valid email address: An email address must have an @-sign."
+    },
+    {
+      "field": "phone",
+      "message": "String should match pattern '^\\+?\\d{10,15}$'"
+    }
+  ]
+}

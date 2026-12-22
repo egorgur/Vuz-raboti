@@ -1,0 +1,9 @@
+N = 100000 сообщений по 100 байт, 3 прогона, сообщ./с
+вариант                                       прогон 1  прогон 2  прогон 3   медиана
+Kafka, kafka-python, acks=1                      28530     31057     18188     28530
+Kafka, confluent-kafka, acks=1                  847783    998652    946774    946774
+Kafka, confluent-kafka, acks=all                934435    990146    987641    987641
+Kafka, чтение confluent-kafka                  1827689   1764043    772787   1764043
+RabbitMQ, pika, без подтверждений                23902     23044     15497     23044
+RabbitMQ, чтение pika (ack пачками по 500)       56660     45303     33700     45303
+RabbitMQ, pika, publisher confirms                6422      6411      7291      6422

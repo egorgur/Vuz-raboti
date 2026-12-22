@@ -1,0 +1,10 @@
+$ python kafka_log_handler.py
+в app.logs отправлено 6 записей
+$ python kafka_log_reader.py
+   2026-12-22T13:05:58 INFO    order-service: сервис запущен  [kafka_log_handler:37]
+   2026-12-22T13:05:58 INFO    order-service: заказ 101 принят  [kafka_log_handler:39]
+   2026-12-22T13:05:58 INFO    order-service: заказ 102 принят  [kafka_log_handler:39]
+   2026-12-22T13:05:58 INFO    order-service: заказ 103 принят  [kafka_log_handler:39]
+!! 2026-12-22T13:05:58 WARNING order-service: заказ 103: склад отвечает медленно (1850 мс)  [kafka_log_handler:40]
+!! 2026-12-22T13:05:58 ERROR   order-service: заказ 104: ошибка расчёта скидки  [kafka_log_handler:44]
+по уровням: {'INFO': 4, 'WARNING': 1, 'ERROR': 1}

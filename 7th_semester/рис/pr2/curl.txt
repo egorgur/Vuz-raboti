@@ -1,0 +1,26 @@
+$ curl -i .../pokemon/count  (без токена)
+HTTP/1.1 401 Unauthorized
+{"detail":"Неверный или отсутствующий токен"}
+$ curl -H "Authorization: Bearer ris-demo-token" .../pokemon/count
+{"count":151}
+$ ... /pokemon/last-update
+{"updated_at":"2026-12-21T11:10:18Z"}
+$ ... "/pokemon?type=Dragon"
+147 Dratini ['Dragon'] [] ['148', '149']
+148 Dragonair ['Dragon'] ['147'] ['149']
+149 Dragonite ['Dragon', 'Flying'] ['147', '148'] []
+$ ... POST /pokemon
+HTTP/1.1 201 Created
+{"num":"152","name":"Chikorita","img_url":null,"height_m":0.89,"weight_kg":6.4,"candy":"Chikorita Candy","candy_count":25,"egg":"2 km","spawn_chance":0.5,"avg_spawns":50.0,"spawn_time":"12:00","types":["Grass"],"weaknesses":["Fire","Ice","Poison","Flying","Bug"],"id":152,"prev_evolution":[],"next_evolution":[]}
+$ ... POST /pokemon (повтор)
+HTTP/1.1 409 Conflict
+{"detail":"Покемон с номером 152 уже существует"}
+$ ... POST /pokemon (ошибка в поле)
+HTTP/1.1 422 Unprocessable Content
+$ ... /pokemon/count
+{"count":152}
+$ ... /pokemon/last-update
+{"updated_at":"2026-12-21T11:10:31Z"}
+$ ... /pokemon/999
+HTTP/1.1 404 Not Found
+{"detail":"Покемон 999 не найден"}

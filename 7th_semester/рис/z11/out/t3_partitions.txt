@@ -1,0 +1,35 @@
+$ kafka-topics.sh --create --topic multi_part --partitions 3 --replication-factor 1
+Created topic multi_part.
+$ python kafka_partitions.py
+key1: Message 1  -> partition 2, offset 0
+key2: Message 2  -> partition 2, offset 1
+key3: Message 3  -> partition 1, offset 0
+key4: Message 4  -> partition 0, offset 0
+key1: Message 5  -> partition 2, offset 2
+key2: Message 6  -> partition 2, offset 3
+key3: Message 7  -> partition 1, offset 1
+key4: Message 8  -> partition 0, offset 1
+key1: Message 9  -> partition 2, offset 4
+key2: Message 10 -> partition 2, offset 5
+key3: Message 11 -> partition 1, offset 2
+key4: Message 12 -> partition 0, offset 2
+
+ключ -> партиции: {'key1': [2], 'key2': [2], 'key3': [1], 'key4': [0]}
+$ kafka-console-consumer.sh --topic multi_part --from-beginning --formatter-property print.key=true --formatter-property print.partition=true
+Partition:1   key3   Message 3
+Partition:1   key3   Message 7
+Partition:1   key3   Message 11
+Partition:2   key1   Message 1
+Partition:2   key2   Message 2
+Partition:2   key1   Message 5
+Partition:2   key2   Message 6
+Partition:2   key1   Message 9
+Partition:2   key2   Message 10
+Partition:0   key4   Message 4
+Partition:0   key4   Message 8
+Partition:0   key4   Message 12
+Processed a total of 12 messages
+$ kafka-get-offsets.sh --topic multi_part
+multi_part:0:3
+multi_part:1:3
+multi_part:2:6

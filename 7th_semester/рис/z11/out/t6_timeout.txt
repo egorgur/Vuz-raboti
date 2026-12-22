@@ -1,0 +1,6 @@
+$ python rpc_client.py   # сервер остановлен
+    raise TimeoutError("RPC timeout")
+TimeoutError: RPC timeout
+$ rabbitmqctl list_queues name messages consumers
+name	messages	consumers
+rpc_queue	1	0

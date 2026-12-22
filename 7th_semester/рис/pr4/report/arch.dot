@@ -1,0 +1,17 @@
+digraph A {
+  graph [rankdir=LR, fontname="Liberation Serif", nodesep=0.5, ranksep=0.8];
+  node [shape=box, style=rounded, fontname="Liberation Serif", fontsize=13];
+  edge [fontname="Liberation Serif", fontsize=11];
+  cli [label="Клиент API\n(curl, Swagger UI)"];
+  api [label="Pokédex API\nFastAPI, :8004"];
+  db [label="SQLite\npokedex.db", shape=cylinder];
+  k [label="Kafka 4.4\nтопик pokedex.events\n3 партиции", shape=box3d];
+  a [label="Подписчик A\nгруппа A-xxxx"];
+  b [label="Подписчик B\nгруппа B-xxxx"];
+  cli -> api [label="POST /pokemon"];
+  api -> db [label="INSERT"];
+  api -> k [label="pokemon.created\nключ = num"];
+  k -> a [label="poll"]; k -> b [label="poll"];
+  a -> api [label="GET /pokemon/{num}", style=dashed];
+  b -> api [style=dashed];
+}

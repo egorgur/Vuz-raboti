@@ -1,0 +1,13 @@
+S7. Saga: ресторан отклоняет оплаченный заказ -> компенсация (Refund) -> order.cancelled
+POST /orders (rest_closed) -> 201 PAID, txn_82923e72bc8b
+итог: status=CANCELLED, cancelReason=restaurant rejected: RESTAURANT_CLOSED
+   05:41:38.828  order.created  corr=8890777b
+   05:41:38.850  order.paid  corr=8890777b
+   05:41:39.949  order.rejected  corr=8890777b
+   05:41:39.971  order.cancelled  corr=8890777b
+   банк: Charge ord_5c3017c3f063 1100.00 RUB -> txn_82923e72bc8b
+   банк: Refund txn_82923e72bc8b 1100.00 RUB
+Отмена клиентом оплаченного заказа:
+POST /orders/ord_e267c3997ac3/cancel -> 200: id=ord_e267c3997ac3, status=CANCELLED, transactionId=txn_06a81604483d, cancelReason=cancelled by customer
+повторная отмена -> 409: Conflict: order in status CANCELLED cannot be cancelled
+   курьер: order already cancelled, courier not assigned

@@ -1,0 +1,60 @@
+syntax = "proto3";
+
+package tasks.v1;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/field_mask.proto";
+import "google/protobuf/empty.proto";
+
+// Задача
+message Task {
+  int64 id = 1;
+  string title = 2;
+  string description = 3;
+  bool completed = 4;
+  google.protobuf.Timestamp created_at = 5;
+  google.protobuf.Timestamp updated_at = 6;
+}
+
+message CreateTaskRequest {
+  string title = 1;
+  string description = 2;
+}
+
+message GetTaskRequest {
+  int64 id = 1;
+}
+
+message UpdateTaskRequest {
+  Task task = 1;                          // task.id определяет задачу
+  google.protobuf.FieldMask update_mask = 2;  // какие поля менять (аналог PATCH)
+}
+
+message DeleteTaskRequest {
+  int64 id = 1;
+}
+
+message SearchTasksRequest {
+  string query = 1;                 // подстрока в названии или описании
+  optional bool completed = 2;      // фильтр по статусу
+  int32 page_size = 3;
+  string page_token = 4;
+}
+
+message TaskResponse {
+  Task task = 1;
+}
+
+message SearchTasksResponse {
+  repeated Task tasks = 1;
+  string next_page_token = 2;
+}
+
+service TaskService {
+  rpc CreateTask (CreateTaskRequest) returns (TaskResponse);
+  rpc GetTask (GetTaskRequest) returns (TaskResponse);        // NOT_FOUND, если нет
+  rpc UpdateTask (UpdateTaskRequest) returns (TaskResponse);
+  rpc DeleteTask (DeleteTaskRequest) returns (google.protobuf.Empty);
+  rpc SearchTasks (SearchTasksRequest) returns (SearchTasksResponse);
+  rpc WatchTasks (SearchTasksRequest) returns (stream Task);  // серверный поток изменений
+}

@@ -1,0 +1,152 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Контракт внешнего платёжного шлюза банка (SOAP 1.1, document/literal).
+     Версия контракта в пространстве имён: .../payments/v1 -->
+<wsdl:definitions name="BankPaymentService"
+    targetNamespace="http://bank.example/payments/v1"
+    xmlns:tns="http://bank.example/payments/v1"
+    xmlns:wsdl="http://schemas.xmlsoap.org/wsdl/"
+    xmlns:soap="http://schemas.xmlsoap.org/wsdl/soap/"
+    xmlns:xsd="http://www.w3.org/2001/XMLSchema"
+    xmlns:wsp="http://www.w3.org/ns/ws-policy"
+    xmlns:sp="http://docs.oasis-open.org/ws-sx/ws-securitypolicy/200702"
+    xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd">
+
+  <!-- WS-Security: каждый запрос несёт wsse:Security с UsernameToken (пароль в виде PasswordDigest)
+       и меткой времени wsu:Timestamp; транспорт только HTTPS. -->
+  <wsp:Policy wsu:Id="BankUsernameTokenPolicy">
+    <sp:TransportBinding>
+      <wsp:Policy>
+        <sp:TransportToken><wsp:Policy><sp:HttpsToken/></wsp:Policy></sp:TransportToken>
+        <sp:IncludeTimestamp/>
+      </wsp:Policy>
+    </sp:TransportBinding>
+    <sp:SupportingTokens>
+      <wsp:Policy>
+        <sp:UsernameToken sp:IncludeToken="http://docs.oasis-open.org/ws-sx/ws-securitypolicy/200702/IncludeToken/AlwaysToRecipient">
+          <wsp:Policy><sp:HashPassword/></wsp:Policy>
+        </sp:UsernameToken>
+      </wsp:Policy>
+    </sp:SupportingTokens>
+  </wsp:Policy>
+
+  <wsdl:types>
+    <xsd:schema targetNamespace="http://bank.example/payments/v1" elementFormDefault="qualified">
+
+      <xsd:simpleType name="OrderId">
+        <xsd:restriction base="xsd:string"><xsd:pattern value="ord_[0-9a-f]{12}"/></xsd:restriction>
+      </xsd:simpleType>
+      <xsd:simpleType name="Amount">
+        <xsd:restriction base="xsd:decimal">
+          <xsd:minExclusive value="0"/><xsd:maxInclusive value="1000000"/><xsd:fractionDigits value="2"/>
+        </xsd:restriction>
+      </xsd:simpleType>
+      <xsd:simpleType name="Currency">
+        <xsd:restriction base="xsd:string"><xsd:enumeration value="RUB"/></xsd:restriction>
+      </xsd:simpleType>
+      <xsd:simpleType name="CardToken">
+        <!-- только токен карты от платёжной формы банка, номер карты в контракте не передаётся -->
+        <xsd:restriction base="xsd:string"><xsd:pattern value="tok_[A-Za-z0-9]{8,32}"/></xsd:restriction>
+      </xsd:simpleType>
+      <xsd:simpleType name="ChargeStatus">
+        <xsd:restriction base="xsd:string">
+          <xsd:enumeration value="APPROVED"/><xsd:enumeration value="DECLINED"/>
+        </xsd:restriction>
+      </xsd:simpleType>
+
+      <xsd:element name="ChargeRequest">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="orderId" type="tns:OrderId"/>
+          <xsd:element name="amount" type="tns:Amount"/>
+          <xsd:element name="currency" type="tns:Currency"/>
+          <xsd:element name="cardToken" type="tns:CardToken"/>
+          <xsd:element name="idempotencyKey" type="xsd:string"/>
+          <xsd:element name="description" type="xsd:string" minOccurs="0"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="ChargeResponse">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="transactionId" type="xsd:string"/>
+          <xsd:element name="status" type="tns:ChargeStatus"/>
+          <xsd:element name="processedAt" type="xsd:dateTime"/>
+          <xsd:element name="declineReason" type="xsd:string" minOccurs="0"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+
+      <xsd:element name="RefundRequest">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="transactionId" type="xsd:string"/>
+          <xsd:element name="amount" type="tns:Amount"/>
+          <xsd:element name="reason" type="xsd:string"/>
+          <xsd:element name="idempotencyKey" type="xsd:string"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+      <xsd:element name="RefundResponse">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="refundId" type="xsd:string"/>
+          <xsd:element name="status" type="xsd:string" fixed="REFUNDED"/>
+          <xsd:element name="processedAt" type="xsd:dateTime"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+
+      <!-- содержимое detail в SOAP Fault -->
+      <xsd:element name="PaymentFault">
+        <xsd:complexType><xsd:sequence>
+          <xsd:element name="code">
+            <xsd:simpleType><xsd:restriction base="xsd:string">
+              <xsd:enumeration value="INVALID_REQUEST"/><xsd:enumeration value="AUTH_FAILED"/>
+              <xsd:enumeration value="DUPLICATE_MISMATCH"/><xsd:enumeration value="TRANSACTION_NOT_FOUND"/>
+              <xsd:enumeration value="TEMPORARILY_UNAVAILABLE"/>
+            </xsd:restriction></xsd:simpleType>
+          </xsd:element>
+          <xsd:element name="message" type="xsd:string"/>
+          <xsd:element name="retryable" type="xsd:boolean"/>
+        </xsd:sequence></xsd:complexType>
+      </xsd:element>
+    </xsd:schema>
+  </wsdl:types>
+
+  <wsdl:message name="ChargeInput"><wsdl:part name="body" element="tns:ChargeRequest"/></wsdl:message>
+  <wsdl:message name="ChargeOutput"><wsdl:part name="body" element="tns:ChargeResponse"/></wsdl:message>
+  <wsdl:message name="RefundInput"><wsdl:part name="body" element="tns:RefundRequest"/></wsdl:message>
+  <wsdl:message name="RefundOutput"><wsdl:part name="body" element="tns:RefundResponse"/></wsdl:message>
+  <wsdl:message name="PaymentFaultMessage"><wsdl:part name="detail" element="tns:PaymentFault"/></wsdl:message>
+
+  <wsdl:portType name="BankPaymentPortType">
+    <wsdl:operation name="Charge">
+      <wsdl:documentation>Списание суммы заказа по токену карты. Повтор с тем же idempotencyKey возвращает исходный результат.</wsdl:documentation>
+      <wsdl:input message="tns:ChargeInput"/>
+      <wsdl:output message="tns:ChargeOutput"/>
+      <wsdl:fault name="PaymentFault" message="tns:PaymentFaultMessage"/>
+    </wsdl:operation>
+    <wsdl:operation name="Refund">
+      <wsdl:documentation>Возврат средств (компенсирующая операция Saga).</wsdl:documentation>
+      <wsdl:input message="tns:RefundInput"/>
+      <wsdl:output message="tns:RefundOutput"/>
+      <wsdl:fault name="PaymentFault" message="tns:PaymentFaultMessage"/>
+    </wsdl:operation>
+  </wsdl:portType>
+
+  <wsdl:binding name="BankPaymentSoapBinding" type="tns:BankPaymentPortType">
+    <wsp:PolicyReference URI="#BankUsernameTokenPolicy"/>
+    <soap:binding style="document" transport="http://schemas.xmlsoap.org/soap/http"/>
+    <wsdl:operation name="Charge">
+      <soap:operation soapAction="http://bank.example/payments/v1/Charge"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="PaymentFault"><soap:fault name="PaymentFault" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+    <wsdl:operation name="Refund">
+      <soap:operation soapAction="http://bank.example/payments/v1/Refund"/>
+      <wsdl:input><soap:body use="literal"/></wsdl:input>
+      <wsdl:output><soap:body use="literal"/></wsdl:output>
+      <wsdl:fault name="PaymentFault"><soap:fault name="PaymentFault" use="literal"/></wsdl:fault>
+    </wsdl:operation>
+  </wsdl:binding>
+
+  <wsdl:service name="BankPaymentService">
+    <wsdl:port name="BankPaymentPort" binding="tns:BankPaymentSoapBinding">
+      <!-- в прототипе заглушка слушает http://127.0.0.1:8090/bank/v1/soap -->
+      <soap:address location="https://bank.example/payments/v1/soap"/>
+    </wsdl:port>
+  </wsdl:service>
+</wsdl:definitions>

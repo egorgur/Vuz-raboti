@@ -1,0 +1,8 @@
+digraph H { graph [fontname="Liberation Serif", nodesep=0.3, ranksep=0.45]; node [shape=box, style="rounded,filled", fillcolor="#f4f4f4", fontname="Liberation Serif", fontsize=15]; edge [fontname="Liberation Serif", fontsize=12]; rankdir=TB;
+ web [label="Веб-интерфейс React"]; lms [label="Moodle, 1С:Университет"]; gw [label="API-шлюз Nginx + OIDC"];
+ up [label="Сервис загрузки"]; meta [label="Сервис метаданных\nи поиска"]; integ [label="Сервис интеграции\nс LMS"];
+ mq [label="RabbitMQ", shape=box3d]; ocr [label="Распознавание\nHTR, GPU"]; plag [label="Проверка\nна плагиат"];
+ s3 [label="MinIO\nсканы", shape=cylinder]; pg [label="PostgreSQL\nметаданные", shape=cylinder]; os [label="OpenSearch\nтекст", shape=cylinder];
+ {rank=same; web; lms} {rank=same; up; meta; integ} {rank=same; ocr; plag} {rank=same; s3; pg; os}
+ web -> gw; lms -> gw [label="REST, LTI"]; gw -> up; gw -> meta; up -> mq [label="uploaded"]; mq -> ocr; ocr -> mq [label="text.ready"]; mq -> plag; plag -> mq [label="check.done"]; mq -> meta; mq -> integ; integ -> lms [label="отчёт, оценка", constraint=false];
+ up -> s3; up -> pg; ocr -> s3 [style=dashed]; meta -> pg; meta -> os; plag -> pg; }

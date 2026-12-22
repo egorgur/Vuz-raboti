@@ -1,0 +1,7 @@
+Money:       1499.90 RUB → multiply(3).add(300) → 4799.70 RUB | исходный не изменился: 1499.90
+             Money('10','RUB') == Money('10.00','RUB'): True
+Email:       Ivan.Petrov@Mail.RU → normalized() → ivan.petrov@mail.ru
+PhoneNumber: 79135551234 → formatted() → +7 913 555-12-34 | равен parse('+7 913 5551234'): True
+Address:     None → with_apartment('12') → 12 | a == копия с другой квартирой: False
+BirthDate:   2004-05-17 возраст на 21.12.2026: 22 → corrected → 2004-05-07
+Попытка изменить Money: FrozenInstanceError

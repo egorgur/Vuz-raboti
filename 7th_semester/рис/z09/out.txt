@@ -1,0 +1,24 @@
+== Коды ответов
+POST /sessions (верный пароль)               200  {"token":"t-user"}
+POST /orders                                 201  {"id":"123","amount":1500,"status":"new","_links":{"self":"/orders/...
+GET /orders/999                              404  {"detail":"заказ не найден"}
+POST /orders amount=-5                       422  {"detail":[{"type":"greater_than","loc":["body","amount"],"msg":"In...
+POST /orders без токена                      401  {"detail":"нужен токен"}
+DELETE /orders/123 с ролью user              403  {"detail":"недостаточно прав"}
+POST /orders повтор id=123                   409  {"detail":"заказ уже существует"}
+GET /orders шестой раз за минуту             429  {"detail":"лимит 5 запросов"}
+GET /boom                                    500  Internal Server Error
+POST /reports                                202  {"job":"/reports/jobs/1","status":"queued"}
+DELETE /orders/777 с ролью admin             204  
+POST /orders/123/cancel (заказ оплачен)      422  {"detail":"нельзя отменить оплаченный заказ"}
+GET /orders/123: _links оплаченного заказа   200  {'self': '/orders/123', 'customer': '/customers/456'}
+POST /orders id=555: _links нового заказа    201  ['self', 'customer', 'cancel']
+== Идемпотентность: состояние после 1-го и 2-го одинакового запроса
+GET /orders/1                                {'id': '1', 'amount': 100, 'status': 'new'} -> {'id': '1', 'amount': 100, 'status': 'new'}  идемпотентен
+POST /orders (без id)                        2 -> 3  НЕ идемпотентен
+PUT /orders/1 amount=200                     200 -> 200  идемпотентен
+PATCH /orders/1 amount=300                   300 -> 300  идемпотентен
+PATCH /orders/1 amountDelta=+50              350 -> 400  НЕ идемпотентен
+DELETE /orders/1                             False -> False  идемпотентен
+POST /payments Idempotency-Key: k1           (2, 'paid') -> (2, 'paid')  идемпотентен
+POST /orders/3/cancel                        cancelled -> cancelled  идемпотентен

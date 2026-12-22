@@ -1,0 +1,30 @@
+syntax = "proto3";
+
+package ris.order;
+
+message Customer {
+  string name = 1;
+  string email = 2;
+}
+
+message Item {
+  string product_id = 1;   // JSON-имя productId
+  int32 quantity = 2;
+  double price = 3;
+}
+
+message Shipping {
+  string address = 1;
+  string city = 2;
+  string zip = 3;          // строка: индекс может начинаться с нуля
+}
+
+message Order {
+  string order_id = 1;
+  Customer customer = 2;
+  repeated Item items = 3;
+  double total = 4;
+  bool paid = 5;
+  Shipping shipping = 6;
+  optional double discount = 7;  // добавлено позже, явное присутствие поля
+}

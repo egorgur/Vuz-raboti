@@ -1,0 +1,20 @@
+PASS  POST   /api/v1/tasks                  201  id=1 completed=False
+PASS  POST   /api/v1/tasks                  201  id=2 completed=True
+PASS  POST   /api/v1/tasks                  400  VALIDATION_ERROR
+PASS  POST   /api/v1/tasks                  400  VALIDATION_ERROR
+PASS  POST   /api/v1/tasks                  400  VALIDATION_ERROR
+PASS  POST   /api/v1/tasks                  400  VALIDATION_ERROR
+PASS  GET    /api/v1/tasks                  200  2 задач
+PASS  GET    /api/v1/tasks?q=grpc           200  1 задач
+PASS  GET    /api/v1/tasks?completed=true   200  1 задач
+PASS  GET    /api/v1/tasks/1                200  id=1 completed=False
+PASS  GET    /api/v1/tasks/999              404  TASK_NOT_FOUND
+PASS  GET    /api/v1/tasks/abc              400  VALIDATION_ERROR
+PASS  PATCH  /api/v1/tasks/1                200  id=1 completed=True
+PASS  PUT    /api/v1/tasks/1                200  id=1 completed=False
+PASS  PUT    /api/v1/tasks/999              404  TASK_NOT_FOUND
+PASS  DELETE /api/v1/tasks/2                204  пустое тело
+PASS  DELETE /api/v1/tasks/2                404  TASK_NOT_FOUND
+PASS  POST   /api/v1/tasks/1                405  METHOD_NOT_ALLOWED
+
+Итого: 18/18

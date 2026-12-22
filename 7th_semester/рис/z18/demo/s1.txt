@@ -1,0 +1,11 @@
+S1. Основной сценарий: создание, оплата, Saga ресторан -> курьер -> доставка
+POST /orders -> 201 за 86 мс; Location: /api/v1/orders/ord_54809aa2088d
+   id=ord_54809aa2088d, status=PAID, transactionId=txn_7bf7531a45dd, total=1100.0
+   X-Correlation-ID: c1797b3a-e261-474d-b5be-36462f37038d
+GET /orders/ord_54809aa2088d -> 200: id=ord_54809aa2088d, status=DELIVERED, transactionId=txn_7bf7531a45dd, courierId=cour_017
+События заказа (журнал Notification Service):
+   05:41:05.061  order.paid  corr=c1797b3a
+   05:41:05.028  order.created  corr=c1797b3a
+   05:41:09.129  order.confirmed  corr=c1797b3a
+   05:41:09.131  order.courier.assigned  corr=c1797b3a
+   05:41:11.170  order.delivered  corr=c1797b3a

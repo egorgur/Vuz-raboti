@@ -1,0 +1,6 @@
+[2026-12-22 12:30:04,614] INFO Starting the log cleaner (org.apache.kafka.storage.internals.log.LogCleaner)
+[2026-12-22 12:30:04,678] INFO [kafka-log-cleaner-thread-0]: Starting (org.apache.kafka.storage.internals.log.LogCleaner$CleanerThread)
+[2026-12-22 12:47:02,020] INFO Shutting down the log cleaner. (org.apache.kafka.storage.internals.log.LogCleaner)
+[2026-12-22 12:47:02,020] INFO [kafka-log-cleaner-thread-0]: Shutting down (org.apache.kafka.storage.internals.log.LogCleaner$CleanerThread)
+[2026-12-22 12:47:02,020] INFO [kafka-log-cleaner-thread-0]: Stopped (org.apache.kafka.storage.internals.log.LogCleaner$CleanerThread)
+[2026-12-22 12:47:02,020] INFO [kafka-log-cleaner-thread-0]: Shutdown completed (org.apache.kafka.storage.internals.log.LogCleaner$CleanerThread)

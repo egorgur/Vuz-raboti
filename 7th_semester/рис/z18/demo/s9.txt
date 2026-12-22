@@ -1,0 +1,21 @@
+S9. Наблюдаемость: /health, /metrics, сквозной correlation ID
+GET /health -> {"status": "UP", "checks": {"database": "up", "outboxRelay": "up", "eventConsumer": "up", "bankCircuit": "CLOSED"}}
+   bank_circuit_state 0
+   http_requests_total{method="POST",path="/api/v1/orders",status="201"} 4
+   http_requests_total{method="POST",path="/api/v1/orders",status="202"} 5
+   http_requests_total{method="POST",path="/api/v1/orders",status="400"} 2
+   http_requests_total{method="POST",path="/api/v1/orders",status="409"} 1
+   http_requests_total{method="POST",path="/api/v1/orders",status="422"} 1
+   idempotent_replays_total 1
+   orders_by_status{status="CANCELLED"} 2
+   orders_by_status{status="CONFIRMED"} 0
+   orders_by_status{status="COURIER_ASSIGNED"} 0
+   orders_by_status{status="CREATED"} 0
+   orders_by_status{status="DELIVERED"} 6
+   orders_by_status{status="PAID"} 0
+   orders_by_status{status="PAYMENT_PENDING"} 0
+   orders_created_total 8
+   outbox_pending_events 0
+   outbox_published_total{topic="order.cancelled"} 2
+   outbox_published_total{topic="order.created"} 8
+   outbox_published_total{topic="order.paid"} 8

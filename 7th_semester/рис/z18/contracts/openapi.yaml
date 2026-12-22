@@ -1,0 +1,345 @@
+openapi: 3.0.3
+info:
+  title: Food Delivery Orders API
+  version: 1.0.0
+  description: |
+    Публичный API заказов платформы доставки еды (через API Gateway).
+    Версия API указывается в пути (servers.url ... /api/v1). Несовместимые изменения выпускаются как /api/v2,
+    v1 поддерживается не менее 6 месяцев после выхода v2.
+    Ошибки возвращаются в формате RFC 7807 (application/problem+json).
+    Каждый ответ содержит X-Correlation-ID; клиент может передать свой.
+servers:
+  - url: https://api.food.example/api/v1
+    description: Production
+  - url: http://localhost:8080/api/v1
+    description: Локальный прототип (API Gateway)
+security:
+  - bearerAuth: []
+tags:
+  - name: orders
+paths:
+  /orders:
+    post:
+      tags: [orders]
+      operationId: createOrder
+      summary: Создать заказ
+      description: |
+        Создаёт заказ и сразу пытается оплатить его через банк.
+        Идемпотентен по заголовку Idempotency-Key: повтор с тем же ключом и телом возвращает
+        сохранённый ответ (заголовок Idempotent-Replayed: true), с тем же ключом и другим телом – 409.
+        Если банк недоступен, заказ принимается со статусом PAYMENT_PENDING и ответом 202,
+        оплата повторяется в фоне. Требуется scope orders:write.
+      parameters:
+        - $ref: '#/components/parameters/IdempotencyKey'
+        - $ref: '#/components/parameters/CorrelationId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/CreateOrderRequest'}
+            example:
+              restaurantId: rest_pizza_1
+              items:
+                - {sku: sku_margherita, name: Пицца Маргарита, quantity: 2, price: 550}
+              deliveryAddress: Красноярск, ул. Киренского, 26
+              paymentToken: tok_TESTCARD0001
+      responses:
+        '201':
+          description: Заказ создан и оплачен
+          headers:
+            Location: {$ref: '#/components/headers/Location'}
+            X-Correlation-ID: {$ref: '#/components/headers/XCorrelationId'}
+            Idempotent-Replayed: {$ref: '#/components/headers/IdempotentReplayed'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Order'}
+              examples:
+                orderPaid: {$ref: '#/components/examples/OrderPaid'}
+        '202':
+          description: Заказ принят, оплата отложена (банк недоступен, сработал fallback)
+          headers:
+            Location: {$ref: '#/components/headers/Location'}
+            X-Correlation-ID: {$ref: '#/components/headers/XCorrelationId'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Order'}
+              examples:
+                orderPending: {$ref: '#/components/examples/OrderPending'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/IdempotencyConflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /orders/{orderId}:
+    get:
+      tags: [orders]
+      operationId: getOrder
+      summary: Получить заказ
+      description: Текущее состояние заказа. Требуется scope orders:read.
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Заказ найден
+          headers:
+            X-Correlation-ID: {$ref: '#/components/headers/XCorrelationId'}
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Order'}
+              examples:
+                orderDelivered: {$ref: '#/components/examples/OrderDelivered'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+  /orders/{orderId}/cancel:
+    post:
+      tags: [orders]
+      operationId: cancelOrder
+      summary: Отменить заказ
+      description: |
+        Отмена возможна в статусах CREATED, PAYMENT_PENDING, PAID и CONFIRMED.
+        Для оплаченного заказа выполняется компенсирующий возврат средств (Refund) в банке.
+        После назначения курьера отмена невозможна (409). Повторная отмена возвращает 409.
+      parameters:
+        - $ref: '#/components/parameters/OrderId'
+        - $ref: '#/components/parameters/CorrelationId'
+      responses:
+        '200':
+          description: Заказ отменён
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Order'}
+              examples:
+                orderCancelled: {$ref: '#/components/examples/OrderCancelled'}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/CannotCancel'}
+        '429': {$ref: '#/components/responses/TooManyRequests'}
+        '500': {$ref: '#/components/responses/InternalError'}
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Access token OAuth 2.0 (JWT, HS256/RS256) со scope orders:read и/или orders:write.
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Уникальный ключ запроса (UUID), 8–64 символа; хранится 24 часа.
+      schema: {type: string, minLength: 8, maxLength: 64}
+      example: 7f1c2a9e-5b8d-4c1e-9f0a-3d2b6e8c4a11
+    CorrelationId:
+      name: X-Correlation-ID
+      in: header
+      required: false
+      description: Сквозной идентификатор запроса; если не передан, его создаёт шлюз.
+      schema: {type: string, maxLength: 64}
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema: {type: string, pattern: '^ord_[0-9a-f]{12}$'}
+      example: ord_974f2f4c07d6
+  headers:
+    Location:
+      description: Адрес созданного заказа
+      schema: {type: string}
+      example: /api/v1/orders/ord_974f2f4c07d6
+    XCorrelationId:
+      description: Сквозной идентификатор запроса
+      schema: {type: string}
+      example: fc350872-1614-4419-bcf3-2316e7510313
+    IdempotentReplayed:
+      description: true, если ответ возвращён из хранилища идемпотентности
+      schema: {type: string, enum: ['true']}
+    RetryAfter:
+      description: Через сколько секунд можно повторить запрос
+      schema: {type: integer}
+      example: 1
+  schemas:
+    OrderItem:
+      type: object
+      required: [sku, name, quantity, price]
+      properties:
+        sku: {type: string, minLength: 1, maxLength: 40, example: sku_margherita}
+        name: {type: string, minLength: 1, maxLength: 100, example: Пицца Маргарита}
+        quantity: {type: integer, minimum: 1, maximum: 50, example: 2}
+        price: {type: number, exclusiveMinimum: true, minimum: 0, maximum: 100000, example: 550}
+    CreateOrderRequest:
+      type: object
+      additionalProperties: false
+      required: [restaurantId, items, deliveryAddress, paymentToken]
+      properties:
+        restaurantId: {type: string, pattern: '^rest_[a-z0-9_]{2,30}$'}
+        items:
+          type: array
+          minItems: 1
+          maxItems: 30
+          items: {$ref: '#/components/schemas/OrderItem'}
+        deliveryAddress: {type: string, minLength: 5, maxLength: 200}
+        paymentToken:
+          type: string
+          pattern: '^tok_[A-Za-z0-9]{8,32}$'
+          description: Токен карты от платёжной формы банка (номер карты API не принимает)
+    OrderStatus:
+      type: string
+      enum: [CREATED, PAYMENT_PENDING, PAID, CONFIRMED, COURIER_ASSIGNED, DELIVERED, CANCELLED]
+    Order:
+      type: object
+      required: [id, status, customerId, restaurantId, items, deliveryAddress, total, currency, createdAt, updatedAt]
+      properties:
+        id: {type: string, pattern: '^ord_[0-9a-f]{12}$'}
+        status: {$ref: '#/components/schemas/OrderStatus'}
+        customerId: {type: string}
+        restaurantId: {type: string}
+        items:
+          type: array
+          items: {$ref: '#/components/schemas/OrderItem'}
+        deliveryAddress: {type: string}
+        total: {type: number}
+        currency: {type: string, enum: [RUB]}
+        transactionId: {type: string, nullable: true}
+        courierId: {type: string, nullable: true}
+        cancelReason: {type: string, nullable: true}
+        createdAt: {type: string, format: date-time}
+        updatedAt: {type: string, format: date-time}
+    Problem:
+      type: object
+      description: RFC 7807 Problem Details
+      required: [type, title, status]
+      properties:
+        type: {type: string, format: uri}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}
+        instance: {type: string}
+        correlationId: {type: string}
+    ValidationProblem:
+      allOf:
+        - $ref: '#/components/schemas/Problem'
+        - type: object
+          properties:
+            errors:
+              type: array
+              items:
+                type: object
+                properties:
+                  field: {type: string}
+                  message: {type: string}
+  responses:
+    BadRequest:
+      description: Некорректный запрос (не JSON, нет Idempotency-Key)
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: 'https://api.food.example/problems/bad-request', title: Bad Request, status: 400,
+                    detail: header Idempotency-Key (8-64 chars) is required, instance: /api/v1/orders,
+                    correlationId: 0b6f3c1e-2d4a-4f7b-9c8e-1a2b3c4d5e6f}
+    Unauthorized:
+      description: Нет токена, токен просрочен или подпись неверна
+      headers:
+        WWW-Authenticate: {schema: {type: string}, example: 'Bearer error="invalid_token"'}
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: 'https://api.food.example/problems/unauthorized', title: Unauthorized, status: 401,
+                    detail: 'invalid token: token expired', instance: /api/v1/orders}
+    Forbidden:
+      description: В токене нет нужного scope (orders:read для GET, orders:write для POST)
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: 'https://api.food.example/problems/forbidden', title: Forbidden, status: 403,
+                    detail: scope orders:write is required, instance: /api/v1/orders}
+    NotFound:
+      description: Заказ не найден
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: 'https://api.food.example/problems/not-found', title: Not Found, status: 404,
+                    detail: order ord_000000000000 not found, instance: /api/v1/orders/ord_000000000000}
+    IdempotencyConflict:
+      description: Ключ идемпотентности уже использован с другим телом или запрос ещё выполняется
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: 'https://api.food.example/problems/conflict', title: Conflict, status: 409,
+                    detail: Idempotency-Key was already used with another body, instance: /api/v1/orders}
+    CannotCancel:
+      description: Заказ в текущем статусе нельзя отменить
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: 'https://api.food.example/problems/conflict', title: Conflict, status: 409,
+                    detail: order in status DELIVERED cannot be cancelled,
+                    instance: /api/v1/orders/ord_974f2f4c07d6/cancel}
+    ValidationFailed:
+      description: Данные заказа нарушают правила (пустой состав, количество, формат токена)
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/ValidationProblem'}
+          example: {type: 'https://api.food.example/problems/validation-failed', title: Validation Failed,
+                    status: 422, detail: order data violates business rules, instance: /api/v1/orders,
+                    errors: [{field: items.0.quantity, message: Input should be greater than or equal to 1}]}
+    TooManyRequests:
+      description: Превышен лимит запросов клиента (5 в секунду, всплеск до 10)
+      headers:
+        Retry-After: {$ref: '#/components/headers/RetryAfter'}
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: 'https://api.food.example/problems/too-many-requests', title: Too Many Requests,
+                    status: 429, detail: 'limit 5 req/s, burst 10', instance: /api/v1/orders}
+    InternalError:
+      description: Внутренняя ошибка; подробности в журналах по correlationId
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+          example: {type: 'https://api.food.example/problems/internal-server-error', title: Internal Server Error,
+                    status: 500, detail: 'unexpected error, see logs by correlationId', instance: /api/v1/orders,
+                    correlationId: 0b6f3c1e-2d4a-4f7b-9c8e-1a2b3c4d5e6f}
+  examples:
+    OrderPaid:
+      summary: OrderPaid
+      value: &paid
+        id: ord_974f2f4c07d6
+        status: PAID
+        customerId: cust_ivan
+        restaurantId: rest_pizza_1
+        items: [{sku: sku_margherita, name: Пицца Маргарита, quantity: 2, price: 550}]
+        deliveryAddress: Красноярск, ул. Киренского, 26
+        total: 1100
+        currency: RUB
+        transactionId: txn_c0419d63d3d3
+        courierId: null
+        cancelReason: null
+        createdAt: '2026-12-22T05:33:53.632Z'
+        updatedAt: '2026-12-22T05:33:53.676Z'
+    OrderPending:
+      summary: OrderPending
+      value:
+        <<: *paid
+        status: PAYMENT_PENDING
+        transactionId: null
+    OrderDelivered:
+      summary: OrderDelivered
+      value:
+        <<: *paid
+        status: DELIVERED
+        courierId: cour_017
+        updatedAt: '2026-12-22T05:33:56.031Z'
+    OrderCancelled:
+      summary: OrderCancelled
+      value:
+        <<: *paid
+        status: CANCELLED
+        cancelReason: cancelled by customer

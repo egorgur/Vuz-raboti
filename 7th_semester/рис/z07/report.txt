@@ -1,0 +1,435 @@
+# 1 Постановка задачи
+
+Задание посвящено выбору и сравнению паттернов интеграции и состоит из пяти частей:
+- для пяти сценариев интеграции разнородных систем предприятия выбрать паттерн, обосновать выбор и описать альтернативы;
+- спроектировать архитектуру интернет-магазина из систем управления запасами, обработки заказов, платёжного шлюза, доставки и уведомлений;
+- сравнить паттерны File Transfer, Shared Database, Remote Procedure Invocation, Message Channel и Publish-Subscribe;
+- найти причину потери 5 % заказов при передаче из CRM в ERP и предложить решение;
+- реализовать интеграцию веб-приложения на Python/Django, сервиса уведомлений на Node.js и legacy-системы на Java/Spring с асинхронной обработкой, гарантированной доставкой, повторами, мониторингом и логированием: реализовать три паттерна, испытать их надёжность и производительность и сравнить результаты.
+
+# 2 Анализ сценариев интеграции
+
+Рассмотрено предприятие, которое проходит цифровую трансформацию и связывает пять систем: ERP, BI, CRM, интернет-магазин и платёжный процессинг. Выбор паттернов приведён в таблице {t:sc}, альтернативы и их недостатки – в таблице {t:alt}.
+
+TABLE sc: Выбор паттерна для сценариев интеграции
+WIDTHS: 2.1,1.6,2.4,1.9,3.5
+| Сценарий | Системы | Требования | Рекомендуемый паттерн | Обоснование |
+| Выгрузка ежедневных отчётов | ERP → BI | пакетная обработка, большие объёмы, раз в сутки | File Transfer | данные нужны не мгновенно, а один раз за период; файл (CSV, Parquet) выгружается ночью и загружается целиком, системы не связаны во время работы, объём не ограничен размером сообщения |
+| Уведомления о заказах в реальном времени | Интернет-магазин → сервисы email, SMS, push, склад | задержка секунды, несколько получателей, добавление новых получателей | Publish-Subscribe | одно событие «заказ создан» получают все подписчики; магазин не знает о получателях, новый канал добавляется подпиской |
+| Проверка данных клиента | Веб-форма → CRM | ответ нужен сразу, пользователь ждёт | Remote Procedure Invocation (синхронный Request-Reply, REST) | без ответа нельзя продолжить оформление; запрос короткий, результат нужен в пределах секунды |
+| Обработка транзакций | Процессинг → ERP (бухгалтерия) | ни одна транзакция не потеряна, порядок по счёту, повторная доставка не задваивает проводку | Message Channel с Guaranteed Delivery (очередь, ключ по счёту, идемпотентный получатель) | очередь сохраняет транзакции при сбое ERP, подтверждение после записи исключает потери, ключ партиции по счёту сохраняет порядок |
+| Маршрутизация заявок | CRM → отделы продаж | заявка должна попасть в нужный отдел по региону, продукту и сумме; правила меняются | Content-Based Router | правила маршрутизации собраны в одном месте и меняются без изменения CRM и отделов |
+
+TABLE alt: Альтернативные варианты и их недостатки
+WIDTHS: 2.2,3,4.8
+| Сценарий | Альтернатива | Недостатки |
+| Выгрузка отчётов | Shared Database (BI читает таблицы ERP); потоковая передача событий | прямые запросы BI нагружают боевую базу ERP и привязывают BI к её схеме; поток событий избыточен для отчёта раз в сутки и сложнее в сопровождении |
+| Уведомления о заказах | прямые вызовы REST из магазина к каждому сервису; Point-to-Point очередь | магазин знает всех получателей и зависит от их доступности, каждый новый канал требует изменения магазина; очередь отдаёт сообщение только одному получателю |
+| Проверка данных клиента | асинхронный запрос через брокер; копия базы клиентов в магазине | асинхронность усложняет форму, пользователь всё равно ждёт; копия базы устаревает и требует синхронизации |
+| Обработка транзакций | синхронный RPC в ERP; Shared Database | при недоступности ERP транзакция теряется или процессинг останавливается; общая база связывает системы схемой и блокировками |
+| Маршрутизация заявок | правила внутри CRM; рассылка всем отделам (Publish-Subscribe) | изменение правил требует доработки CRM; каждый отдел получает чужие заявки и должен их фильтровать |
+
+# 3 Архитектура интеграции интернет-магазина
+
+Взаимодействия систем интернет-магазина и выбранные паттерны приведены в таблице {t:shop}, схема взаимодействия – на рисунке {f:shop}.
+
+TABLE shop: Паттерны интеграции интернет-магазина
+WIDTHS: 3,2.4,4.6
+| Взаимодействие | Паттерн | Обоснование |
+| Клиент → Order Processing: оформление заказа | Request-Reply (REST через API Gateway) | клиент ждёт номер заказа и результат оплаты |
+| Order Processing → Inventory: проверка наличия и резерв | Request-Reply (синхронно, gRPC или REST) | заказ нельзя принять без подтверждения наличия; операция короткая |
+| Order Processing → Payment Gateway: оплата | Request-Reply с ключом идемпотентности, результат также асинхронным уведомлением шлюза | ответ нужен сразу; повтор при сбое сети не должен списать деньги дважды |
+| Order Processing → Shipping: оформление доставки | Async Messaging, Point-to-Point (очередь команд) | расчёт и назначение доставки длятся минуты и зависят от внешних служб; команда обрабатывается одним экземпляром сервиса |
+| Shipping → Order Processing: статусы доставки | Async Messaging (события) | статусы приходят часами и днями, заказ обновляется по событиям |
+| Order Processing → Notification | Publish-Subscribe | события заказа получают email, SMS и push независимо; новый канал добавляется подпиской |
+| Order Processing → BI | File Transfer (ночная выгрузка) | отчёты нужны раз в сутки, большой объём, не нагружает рабочие сервисы днём |
+| Оплата, резерв, доставка как одна бизнес-операция | Saga (оркестрация) с компенсациями | распределённой транзакции нет: при отказе оплаты снимается резерв, при отказе доставки возвращается платёж |
+
+FIG shop: fig/shop.png | Схема взаимодействия систем интернет-магазина | 16
+
+# 4 Сравнительный анализ паттернов
+
+Характеристики паттернов из условия приведены в таблице {t:char}. Две оценки уточнены. RPI отмечен как синхронный с низкой надёжностью, и это верно: при недоступности вызываемой системы запрос теряется, если вызывающая сторона не повторяет его сама. Shared Database помечен как синхронный в том смысле, что изменения видны сразу, но системы при этом не вызывают друг друга.
+
+TABLE char: Характеристики паттернов
+WIDTHS: 3.2,1.7,1.7,1.7,1.7
+| Паттерн | Синхронность | Надёжность | Пропускная способность | Сложность |
+| Файловый обмен (File Transfer) | асинхронный | высокая | высокая | низкая |
+| Общая база данных (Shared Database) | синхронный | средняя | высокая | средняя |
+| Удалённый вызов процедур (RPI) | синхронный | низкая | средняя | низкая |
+| Канал сообщений (Message Channel) | асинхронный | высокая | высокая | высокая |
+| Публикация-подписка (Publish-Subscribe) | асинхронный | высокая | высокая | высокая |
+
+Преимущества, недостатки, идеальные сценарии и риски применения паттернов приведены в таблице {t:pc}.
+
+TABLE pc: Преимущества, недостатки и риски паттернов
+WIDTHS: 1.6,2.2,2.2,1.8,2.2
+| Паттерн | Преимущества | Недостатки | Идеальный use case | Риски применения |
+| File Transfer | системы полностью независимы, нужен только формат файла; огромные объёмы передаются дёшево | данные устаревают до следующей выгрузки; нет немедленной обратной связи об ошибках | ночная выгрузка ERP в хранилище данных, обмен реестрами с банком | частично записанный файл прочитают раньше времени; пропущенный или повторно загруженный файл; рассинхронизация форматов |
+| Shared Database | данные всегда согласованы и сразу видны всем; нет кода передачи и преобразования | все системы связаны одной схемой; база становится узким местом по нагрузке и блокировкам | несколько модулей одного продукта одной команды | изменение схемы ломает чужие системы; взаимные блокировки; невозможно независимо масштабировать и выпускать системы |
+| Remote Procedure Invocation | простая и понятная модель вызова функции, сразу получен результат; строгий контракт (gRPC, SOAP, OpenAPI) | временная связность: обе системы должны работать одновременно; каскадные отказы и рост задержек по цепочке вызовов | проверка данных, расчёт цены, авторизация, когда ответ нужен немедленно | потеря запроса при сбое, «шторм» повторов, каскадный отказ без тайм-аутов и Circuit Breaker |
+| Message Channel | отправитель не ждёт получателя, очередь сглаживает пики; гарантированная доставка и повторы | нужна инфраструктура брокера и мониторинг; отладка и трассировка сложнее, возможны дубли и нарушение порядка | передача заказов и транзакций между системами, фоновые задачи | переполнение очереди, рост отставания, отравляющие сообщения без DLQ, повторная обработка без идемпотентности |
+| Publish-Subscribe | один источник обслуживает любое число получателей; получатели добавляются без изменения отправителя | отправитель не знает, обработано ли событие; сложнее эволюция формата событий для многих подписчиков | события «заказ создан», «оплата прошла» для уведомлений, аналитики, аудита | неконтролируемый рост числа подписчиков, ломающие изменения схем событий, медленный подписчик с растущим отставанием |
+
+# 5 Решение проблемы потерянных заказов
+
+Симптом: 5 % заказов не доходят из CRM в ERP при прямом соединении Point-to-Point (рисунок {f:lb}).
+
+FIG lb: fig/lost_before.png | Исходная архитектура: прямой вызов CRM → ERP | 10
+
+При прямом соединении у передачи нет промежуточного хранения, подтверждения и повторов, поэтому заказ теряется в любом из следующих случаев:
+- ERP недоступна во время передачи (обновление, перезапуск, перегрузка), а CRM считает отправку завершённой или не повторяет её;
+- обрыв сети или тайм-аут после того, как ERP приняла запрос, но до ответа: CRM не знает результата, а повтор либо не делается, либо создаёт дубль;
+- ERP приняла запрос, но упала до записи в базу, ответ «принято» был отправлен до сохранения;
+- CRM отправляет заказ после фиксации своей транзакции и падает между фиксацией и отправкой, либо наоборот;
+- часть заказов отвергается валидацией ERP, ошибка пишется в журнал, который никто не читает.
+
+Около 5 % потерь – типичный порядок для пиковых часов, когда ERP отвечает медленно и срабатывают тайм-ауты.
+
+Решение: паттерн Guaranteed Delivery через брокер сообщений с устойчивой очередью в сочетании с Transactional Outbox, идемпотентным получателем и Dead Letter Channel. Улучшенная архитектура показана на рисунке {f:la}. Каждый элемент закрывает свою причину потерь:
+- CRM записывает заказ и сообщение в таблицу outbox одной транзакцией, поэтому невозможна ситуация, когда заказ сохранён, а сообщение не отправлено;
+- процесс relay публикует сообщения из outbox в брокер и помечает их отправленными только после подтверждения брокера (publisher confirms, acks=all);
+- брокер хранит сообщения на диске с репликацией, поэтому сообщение переживает перезапуск ERP и самого брокера;
+- ERP-адаптер подтверждает сообщение только после записи заказа в ERP, поэтому при падении сообщение будет доставлено повторно;
+- повторная доставка безопасна, так как адаптер проверяет orderId (идемпотентный получатель);
+- сообщения, которые после нескольких повторов так и не обработаны, уходят в DLQ, а не теряются молча;
+- мониторинг следит за отставанием очереди и содержимым DLQ, а ежедневная сверка количества заказов в CRM и ERP подтверждает, что расхождений нет.
+
+FIG la: fig/lost_after.png | Улучшенная архитектура с гарантированной доставкой | 7
+
+# 6 Выбор технологий для реализации
+
+Сравнивались RabbitMQ, Apache Kafka и ActiveMQ. Все три поддерживают асинхронную обработку, подтверждения и повторную доставку. Выбрана Apache Kafka 4.4 в режиме KRaft:
+- журнал хранит сообщения после чтения, поэтому новый или восстановившийся потребитель дочитывает пропущенное с последнего зафиксированного смещения, а отставание группы (lag) является готовой метрикой мониторинга;
+- Publish-Subscribe получается без дополнительной настройки: каждая группа потребителей получает все сообщения топика;
+- Point-to-Point с конкурирующими потребителями внутри одной группы распределяет партиции между экземплярами и сохраняет порядок по ключу;
+- есть зрелые клиенты для всех трёх языков: confluent-kafka для Python, kafkajs для Node.js, spring-kafka для Spring;
+- spring-kafka даёт готовые механизмы повторов (DefaultErrorHandler), Dead Letter Topic и Request-Reply (@SendTo).
+
+RabbitMQ проще для классических очередей с маршрутизацией и задержанными повторами, но не хранит прочитанные сообщения и требует отдельных очередей на каждого подписчика. ActiveMQ ориентирован на JMS и Java-экосистему, клиенты для Node.js и Python у него слабее.
+
+Состав стенда показан на рисунке {f:impl}:
+- веб-приложение на Django 6.1 (один файл app.py) принимает заказы и запросы проверки клиента;
+- legacy-система на Spring Boot 3.4 со spring-kafka хранит заказы в SQLite;
+- сервис уведомлений на Node.js 24 с kafkajs имитирует отправку писем;
+- брокер Kafka запущен локально, все сервисы работают на одной машине (Intel Core i3-1125G4).
+
+FIG impl: fig/impl.png | Стенд интеграции: сервисы, топики и группы потребителей | 12
+
+# 7 Реализованные паттерны
+
+Реализованы три паттерна.
+
+Паттерн 1: Point-to-Point Channel с Guaranteed Delivery. Веб-приложение публикует заказ в топик legacy.orders с ключом orderId. Продюсер работает с acks=all и enable.idempotence, а HTTP-ответ 202 возвращается только после подтверждения брокера; если подтверждения нет за 6 секунд, возвращается 503. Legacy читает топик группой legacy-orders из трёх потоков (конкурирующие потребители), смещение фиксируется после обработки каждой записи. Повтор выполняет DefaultErrorHandler: три попытки с задержкой 200, 400 и 800 мс, затем запись уходит в legacy.orders-dlt. Заведомо битые сообщения (сумма ≤ 0) сразу отправляются в DLT. Идемпотентность обеспечивает INSERT OR IGNORE по первичному ключу order_id, отсеянные дубли пишутся в таблицу duplicates.
+
+Паттерн 2: Publish-Subscribe. То же действие публикует событие OrderCreated в топик order.events. Его независимо получают две группы: notifications (сервис на Node.js отправляет письмо с тремя попытками и уводит неудачные события в order.events-notify-dlt) и legacy-audit (журнал аудита в legacy).
+
+Паттерн 3: Request-Reply через брокер. Запрос GET /customers/{id}/check публикуется в legacy.requests с заголовками kafka_correlationId и kafka_replyTopic. Слушатель Spring с аннотацией @SendTo отвечает в web.replies, копируя идентификатор корреляции. Веб-приложение сопоставляет ответ с ожидающим запросом по этому идентификатору и ждёт не дольше 5 секунд, после чего возвращает 504.
+
+Логирование: веб-приложение и сервис уведомлений пишут структурированные JSON-строки (время, уровень, сервис, сообщение, идентификаторы), legacy пишет строки с именем потока. Каждая неудачная попытка регистрируется с ключом и смещением сообщения. Мониторинг: отставание групп снимается командой kafka-consumer-groups.sh --describe, содержимое DLT проверяется по смещениям. Пример строк журналов:
+
+```
+19:23:52.870 WARN  [legacy-orders-2-C-1] retry - сбой попытки 1 key=R1797855795-00494 offset=3734: legacy БД временно недоступна
+19:23:53.371 WARN  [legacy-orders-2-C-1] retry - сбой попытки 2 key=R1797855795-00494 offset=3734: legacy БД временно недоступна
+19:23:47.359 WARN  [legacy-orders-1-C-1] retry - сбой попытки 1 key=R1797855795-00509 offset=3612: сумма заказа R1797855795-00509 должна быть > 0
+19:19:35.784 INFO  [legacy-orders-2-C-1] legacy - дубль P1797855476-01491 пропущен (идемпотентность)
+{"ts":"2026-12-21T12:24:15.861Z","level":"info","service":"notify","msg":"подписан на order.events"}
+```
+
+Код веб-приложения (Django):
+
+```
+"""Веб-приложение (Django, один файл): принимает заказы и публикует их в Kafka.
+
+Запуск: python app.py runserver 127.0.0.1:8007 --noreload
+"""
+import json
+import os
+import sys
+import threading
+import time
+import uuid
+
+import django
+from confluent_kafka import Consumer, Producer
+from django.conf import settings
+from django.http import JsonResponse
+from django.urls import path
+from django.views.decorators.csrf import csrf_exempt
+
+settings.configure(DEBUG=False, ROOT_URLCONF=__name__, ALLOWED_HOSTS=["127.0.0.1", "localhost"],
+                   SECRET_KEY=os.environ.get("DJANGO_SECRET", "dev-only-not-a-secret"),
+                   MIDDLEWARE=[], INSTALLED_APPS=[], LOGGING_CONFIG=None)
+django.setup()
+
+BROKER = os.environ.get("KAFKA", "127.0.0.1:9092")
+# Guaranteed Delivery на стороне отправителя: подтверждение от всех реплик, идемпотентный продюсер
+producer = Producer({"bootstrap.servers": BROKER, "acks": "all", "enable.idempotence": True,
+                     "linger.ms": 2, "message.timeout.ms": 5000})
+
+
+def log(level: str, msg: str, **extra):
+    print(json.dumps({"ts": time.strftime("%H:%M:%S"), "level": level, "service": "web", "msg": msg, **extra},
+                     ensure_ascii=False), flush=True)
+
+
+def _poll_loop():
+    while True:
+        producer.poll(0.05)
+
+
+threading.Thread(target=_poll_loop, daemon=True).start()
+
+
+def publish(topic: str, key: str, value: dict, headers=None) -> threading.Event:
+    done, result = threading.Event(), {}
+
+    def cb(err, msg):
+        result["err"] = err
+        done.set()
+    producer.produce(topic, key=key, value=json.dumps(value, ensure_ascii=False).encode(),
+                     headers=headers, on_delivery=cb)
+    done.result = result
+    return done
+
+
+# ---------- Request-Reply: ответы ждём в web.replies по correlation id ----------
+REPLY_TOPIC = "web.replies"
+pending: dict[str, dict] = {}
+
+
+def _reply_loop():
+    c = Consumer({"bootstrap.servers": BROKER, "group.id": f"web-replies-{uuid.uuid4()}",
+                  "auto.offset.reset": "latest", "enable.auto.commit": False})
+    c.subscribe([REPLY_TOPIC])
+    while True:
+        m = c.poll(0.5)
+        if m is None or m.error():
+            continue
+        corr = dict(m.headers() or []).get("kafka_correlationId")
+        slot = pending.get(corr.decode() if corr else "")
+        if slot:
+            slot["value"] = json.loads(m.value())
+            slot["event"].set()
+
+
+threading.Thread(target=_reply_loop, daemon=True).start()
+
+
+@csrf_exempt
+def create_order(request):
+    if request.method != "POST":
+        return JsonResponse({"detail": "только POST"}, status=405)
+    try:
+        body = json.loads(request.body or b"{}")
+        amount = float(body["amount"])
+    except (ValueError, KeyError):
+        return JsonResponse({"detail": "нужно поле amount"}, status=400)
+    order_id = body.get("orderId") or f"ORD-{uuid.uuid4().hex[:10]}"
+    now = int(time.time() * 1000)
+    order = {"orderId": order_id, "amount": amount, "createdMs": now}
+    a = publish("legacy.orders", order_id, order)                                     # паттерн 1
+    b = publish("order.events", order_id, {"eventId": str(uuid.uuid4()), "type": "OrderCreated",
+                                           "orderId": order_id, "createdMs": now})    # паттерн 2
+    if not (a.wait(6) and b.wait(6)) or a.result["err"] or b.result["err"]:
+        log("error", "брокер не подтвердил запись", orderId=order_id)
+        return JsonResponse({"detail": "брокер недоступен, повторите запрос"}, status=503)
+    return JsonResponse({"orderId": order_id, "status": "accepted"}, status=202)
+
+
+def check_customer(request, customer_id: str):
+    corr = str(uuid.uuid4())
+    slot = pending[corr] = {"event": threading.Event()}
+    publish("legacy.requests", customer_id, {"customerId": customer_id},             # паттерн 3
+            headers=[("kafka_correlationId", corr.encode()), ("kafka_replyTopic", REPLY_TOPIC.encode())])
+    ok = slot["event"].wait(float(request.GET.get("timeout", 5)))
+    pending.pop(corr, None)
+    if not ok:
+        return JsonResponse({"detail": "legacy-система не ответила вовремя"}, status=504)
+    return JsonResponse(slot["value"])
+
+
+def health(request):
+    return JsonResponse({"status": "ok"})
+
+
+urlpatterns = [path("orders", create_order), path("customers/<str:customer_id>/check", check_customer),
+               path("health", health)]
+
+if __name__ == "__main__":
+    from django.core.management import execute_from_command_line
+    execute_from_command_line(sys.argv)
+```
+
+Слушатели legacy-системы и настройка повторов (Spring):
+
+```
+@Configuration
+public class KafkaConfig {
+
+    @Bean
+    DefaultErrorHandler errorHandler(KafkaTemplate<String, String> template) {
+        var recoverer = new DeadLetterPublishingRecoverer(template,
+                (rec, ex) -> new TopicPartition(rec.topic() + "-dlt", rec.partition()));
+        var backOff = new ExponentialBackOff(200, 2.0);  // 200, 400, 800 мс
+        backOff.setMaxAttempts(3);
+        var handler = new DefaultErrorHandler(recoverer, backOff);
+        handler.addNotRetryableExceptions(PoisonMessageException.class); // заведомо битые сразу в DLT
+        handler.setRetryListeners((rec, ex, attempt) ->
+                org.slf4j.LoggerFactory.getLogger("retry").warn(
+                        "сбой попытки {} key={} offset={}: {}", attempt, rec.key(), rec.offset(), ex.getCause().getMessage()));
+        return handler;
+    }
+}
+
+@Component
+public class Listeners {
+    private static final Logger log = LoggerFactory.getLogger("legacy");
+    private final ObjectMapper json = new ObjectMapper();
+    private final JdbcTemplate db;
+    private final double flaky;
+
+    public Listeners(JdbcTemplate db, @Value("${legacy.flaky:0.0}") double flaky) {
+        this.db = db;
+        this.flaky = flaky;
+        db.queryForObject("PRAGMA journal_mode=WAL", String.class); // читатели не блокируют запись
+        db.execute("CREATE TABLE IF NOT EXISTS orders(order_id TEXT PRIMARY KEY, amount REAL, created_ms INTEGER, done_ms INTEGER)");
+        db.execute("CREATE TABLE IF NOT EXISTS audit(event_id TEXT PRIMARY KEY, order_id TEXT, created_ms INTEGER, done_ms INTEGER)");
+        db.execute("CREATE TABLE IF NOT EXISTS duplicates(order_id TEXT, at_ms INTEGER)");
+    }
+
+    /** Паттерн 1. Point-to-Point канал + Guaranteed Delivery: заказ обрабатывается ровно одним экземпляром. */
+    @KafkaListener(id = "legacy-orders", topics = "legacy.orders", concurrency = "3")
+    public void order(ConsumerRecord<String, String> rec) throws Exception {
+        JsonNode o = json.readTree(rec.value());
+        String id = o.get("orderId").asText();
+        double amount = o.get("amount").asDouble();
+        if (amount <= 0) throw new PoisonMessageException("сумма заказа " + id + " должна быть > 0");
+        if (flaky > 0 && ThreadLocalRandom.current().nextDouble() < flaky)
+            throw new IllegalStateException("legacy БД временно недоступна");
+        // идемпотентный потребитель: повторная доставка того же заказа не создаёт дубль
+        int n = db.update("INSERT OR IGNORE INTO orders VALUES (?, ?, ?, ?)", id, amount,
+                o.get("createdMs").asLong(), System.currentTimeMillis());
+        if (n == 0) {
+            db.update("INSERT INTO duplicates VALUES (?, ?)", id, System.currentTimeMillis());
+            log.info("дубль {} пропущен (идемпотентность)", id);
+        }
+    }
+
+    /** Паттерн 2. Publish-Subscribe: своя группа, получает каждое событие независимо от сервиса уведомлений. */
+    @KafkaListener(id = "legacy-audit", topics = "order.events")
+    public void audit(ConsumerRecord<String, String> rec) throws Exception {
+        JsonNode e = json.readTree(rec.value());
+        db.update("INSERT OR IGNORE INTO audit VALUES (?, ?, ?, ?)", e.get("eventId").asText(),
+                e.get("orderId").asText(), e.get("createdMs").asLong(), System.currentTimeMillis());
+    }
+
+    /** Паттерн 3. Request-Reply через брокер: ответ уходит в топик из заголовка kafka_replyTopic
+     *  с тем же kafka_correlationId (Spring копирует его автоматически). */
+    @KafkaListener(id = "legacy-requests", topics = "legacy.requests", concurrency = "3")
+    @SendTo
+    public String request(ConsumerRecord<String, String> rec) throws Exception {
+        JsonNode q = json.readTree(rec.value());
+        String customer = q.get("customerId").asText();
+        Integer orders = db.queryForObject("SELECT count(*) FROM orders", Integer.class);
+        boolean blocked = customer.endsWith("13");          // условное правило legacy-системы
+        return json.writeValueAsString(java.util.Map.of(
+                "customerId", customer, "allowed", !blocked, "ordersInLegacy", orders,
+                "answeredBy", Thread.currentThread().getName()));
+    }
+}
+```
+
+Сервис уведомлений (Node.js):
+
+```
+// Сервис уведомлений (Node.js): подписчик order.events (Publish-Subscribe), retry и DLQ.
+const { Kafka, logLevel } = require('kafkajs');
+const fs = require('fs');
+
+const kafka = new Kafka({ clientId: 'notify', brokers: ['127.0.0.1:9092'], logLevel: logLevel.WARN });
+const consumer = kafka.consumer({ groupId: 'notifications' });
+const producer = kafka.producer({ idempotent: true });
+const FAIL_RATE = Number(process.env.NOTIFY_FAIL_RATE || 0);   // доля сбоев «почтового сервера»
+const OUT = process.env.NOTIFY_OUT || 'sent.jsonl';
+
+const log = (level, msg, extra = {}) =>
+  console.log(JSON.stringify({ ts: new Date().toISOString(), level, service: 'notify', msg, ...extra }));
+
+async function sendEmail(evt) {            // имитация SMTP: иногда временный сбой
+  if (Math.random() < FAIL_RATE) throw new Error('SMTP 421: сервис временно недоступен');
+}
+
+async function withRetry(fn, attempts = 3, delayMs = 100) {
+  for (let i = 1; ; i++) {
+    try { return await fn(); } catch (e) {
+      if (i >= attempts) throw e;
+      log('warn', 'повтор отправки', { attempt: i, error: e.message });
+      await new Promise(r => setTimeout(r, delayMs * 2 ** (i - 1)));
+    }
+  }
+}
+
+async function main() {
+  await producer.connect();
+  await consumer.connect();
+  await consumer.subscribe({ topic: 'order.events', fromBeginning: true });
+  log('info', 'подписан на order.events');
+  await consumer.run({
+    // смещение фиксируется только после обработки: сообщение не потеряется при падении
+    eachMessage: async ({ partition, message }) => {
+      const evt = JSON.parse(message.value.toString());
+      try {
+        await withRetry(() => sendEmail(evt));
+        fs.appendFileSync(OUT, JSON.stringify({ eventId: evt.eventId, orderId: evt.orderId, createdMs: evt.createdMs, doneMs: Date.now() }) + '\n');
+      } catch (e) {
+        await producer.send({ topic: 'order.events-notify-dlt', messages: [{ key: message.key, value: message.value,
+          headers: { error: e.message, partition: String(partition), offset: message.offset } }] });
+        log('error', 'уведомление в DLQ', { eventId: evt.eventId, error: e.message });
+      }
+    },
+  });
+}
+
+process.on('SIGTERM', async () => { await consumer.disconnect(); process.exit(0); });
+main().catch(e => { log('error', e.message); process.exit(1); });
+```
+
+# 8 Испытания
+
+Сценарии испытаний реализованы в tests/run_tests.py. Сервисы запускаются и останавливаются скриптом svc.sh, состояние проверяется по базе legacy, файлу отправленных уведомлений и смещениям топиков. Нагрузка создаётся 16 параллельными HTTP-клиентами (httpx).
+
+Производительность (рисунок {f:tp}). Отправлено 2000 заказов. Веб-приложение принимало 462 запроса в секунду при задержке ответа p50 33 мс и p95 51 мс; в эту задержку входит ожидание подтверждения записи в Kafka по двум топикам. Сквозная задержка от создания заказа до обработки составила: для Point-to-Point в legacy p50 5 мс, p95 46 мс; для подписчика legacy-audit p50 12 мс, p95 77 мс; для подписчика Node.js p50 6 мс, p95 13 мс. Все сообщения были обработаны к моменту окончания отправки. Request-Reply через брокер на 1000 запросах дал 525 запросов в секунду, p50 29 мс, p95 42 мс, все ответы получены. Замер выполнен на прогретых сервисах. Сразу после перезапуска legacy первые сообщения ждали около 30 секунд, пока группа потребителей не завершит перебалансировку.
+
+FIG tp: fig/t_perf.png | Результаты испытания производительности | 16
+
+Падение потребителя (рисунок {f:tc}). Во время приёма 2000 заказов legacy был убит сигналом KILL после обработки 336 заказов. Веб-приложение продолжило принимать заказы (все 2000 ответов 202), сообщения копились в топике, и отставание группы legacy-orders показало 1658 необработанных записей по трём партициям. После перезапуска legacy дочитал очередь за 40 с, из них большую часть занял выход «мёртвых» участников группы по тайм-ауту сессии. Обработаны все 2000 заказов, потерь нет. Повторно доставленных и отсеянных дублей в этом прогоне не было. Ещё в одном из прогонов производительности после перезапуска идемпотентный потребитель отсеял один дубль, это видно в журнале выше.
+
+FIG tc: fig/t_crash.png | Испытание падения legacy-системы | 16
+
+Повторы, DLQ, отказ подписчика и тайм-аут (рисунок {f:tr}). Испытания дали следующие результаты:
+- legacy запущен с имитацией 20 % временных сбоев базы, ему отправлены 500 корректных и 10 битых заказов. За 24,6 с обработаны все 500 корректных заказов после 116 временных сбоев, 10 битых без повторов попали в legacy.orders-dlt, дублей нет;
+- при остановленном сервисе уведомлений 300 событий получил legacy-audit, а notify не получил ни одного; после запуска notify за 3,5 с дочитал все 300 событий со своего смещения;
+- при остановленном legacy запрос Request-Reply через 2 с завершился ответом 504, а после запуска legacy снова отвечал 200.
+
+FIG tr: fig/t_rel.png | Испытания повторов, DLQ, отказа подписчика и тайм-аута | 16
+
+# 9 Сравнение результатов
+
+Результаты по трём паттернам сведены в таблицу {t:res}.
+
+TABLE res: Сравнение реализованных паттернов
+WIDTHS: 2.2,2.6,2.6,2.6
+| Показатель | Point-to-Point + Guaranteed Delivery | Publish-Subscribe | Request-Reply через брокер |
+| Пропускная способность | 462 заказа/с на приёме, обработка без отставания | те же 462 события/с, два подписчика без отставания | 525 запросов/с |
+| Задержка p50 / p95 | 5 / 46 мс от создания до записи в legacy | 12 / 77 мс (legacy-audit), 6 / 13 мс (Node.js) | 29 / 42 мс полного цикла для клиента |
+| Отказ получателя | сообщения копятся, после перезапуска обработаны 2000 из 2000 | отсутствующий подписчик дочитал 300 из 300, второй не пострадал | клиент получает 504 через заданный тайм-аут, запрос не выполнен |
+| Временные ошибки | повтор с экспоненциальной задержкой, 500 из 500 обработаны | повтор в сервисе уведомлений, затем DLQ | повтор на стороне клиента, иначе ошибка |
+| Битые сообщения | сразу в DLT (10 из 10) | DLQ подписчика | ответ с ошибкой или тайм-аут |
+| Где применять | команды и данные, которые должна обработать ровно одна система | события для нескольких независимых систем | запросы, на которые нужен ответ, когда системы связаны только брокером |
+
+Асинхронные паттерны (Point-to-Point и Publish-Subscribe) выдержали все отказы без потерь: брокер хранит сообщения, а получатели дочитывают их с зафиксированного смещения, поэтому отказ получателя превращается в задержку, а не в потерю. Цена – доставка «хотя бы один раз», которая требует идемпотентных получателей и DLQ. Request-Reply через брокер даёт задержку, сравнимую с прямым HTTP-вызовом, но наследует главный недостаток синхронного взаимодействия: при недоступности ответчика клиент получает ошибку. Поэтому его следует применять только там, где ответ действительно нужен сразу.
+
+# 10 Заключение
+
+Для пяти сценариев выбраны паттерны File Transfer, Publish-Subscribe, Request-Reply, Guaranteed Delivery и Content-Based Router с обоснованием и анализом альтернатив. Спроектирована архитектура интернет-магазина с Request-Reply для проверки наличия и оплаты, асинхронными сообщениями для доставки, Publish-Subscribe для уведомлений и File Transfer для отчётов. Потери заказов между CRM и ERP объяснены отсутствием хранения и подтверждений при прямом соединении и устраняются гарантированной доставкой через брокер с outbox, идемпотентностью и DLQ. Реализованная на Django, Spring Boot, Node.js и Kafka интеграция показала, что асинхронные паттерны не теряют сообщений при падении и временных сбоях получателей, а Request-Reply через брокер даёт задержку около 30 мс, но требует доступности ответчика.

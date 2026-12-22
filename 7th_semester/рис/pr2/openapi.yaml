@@ -1,0 +1,576 @@
+openapi: 3.1.0
+info:
+  title: Pokédex API
+  description: API для чтения и пополнения набора данных Pokédex, загруженного утилитой
+    из ПР1. Все методы требуют заголовок Authorization со схемой Bearer и токеном
+    доступа.
+  version: 1.0.0
+paths:
+  /api/v1/pokemon/count:
+    get:
+      tags:
+      - Статистика
+      summary: Количество сущностей в наборе
+      operationId: count_api_v1_pokemon_count_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Count'
+        '401':
+          description: Нет токена или токен неверный
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - HTTPBearer: []
+  /api/v1/pokemon/last-update:
+    get:
+      tags:
+      - Статистика
+      summary: Дата последнего обновления набора
+      operationId: last_update_api_v1_pokemon_last_update_get
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LastUpdate'
+        '401':
+          description: Нет токена или токен неверный
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+      security:
+      - HTTPBearer: []
+  /api/v1/pokemon:
+    get:
+      tags:
+      - Покемоны
+      summary: Список покемонов заданного типа
+      operationId: by_type_api_v1_pokemon_get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: type
+        in: query
+        required: true
+        schema:
+          enum:
+          - Bug
+          - Dragon
+          - Electric
+          - Fairy
+          - Fighting
+          - Fire
+          - Flying
+          - Ghost
+          - Grass
+          - Ground
+          - Ice
+          - Normal
+          - Poison
+          - Psychic
+          - Rock
+          - Steel
+          - Water
+          - Dark
+          type: string
+          description: Тип покемона, ключ выборки
+          title: Type
+        description: Тип покемона, ключ выборки
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          maximum: 200
+          minimum: 1
+          default: 50
+          title: Limit
+      - name: offset
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 0
+          default: 0
+          title: Offset
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Pokemon'
+                title: Response By Type Api V1 Pokemon Get
+        '401':
+          description: Нет токена или токен неверный
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+    post:
+      tags:
+      - Покемоны
+      summary: Добавить новый элемент набора
+      operationId: create_api_v1_pokemon_post
+      security:
+      - HTTPBearer: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PokemonIn'
+      responses:
+        '201':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pokemon'
+        '401':
+          description: Нет токена или токен неверный
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '409':
+          description: Номер уже занят
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+  /api/v1/pokemon/{num}:
+    get:
+      tags:
+      - Покемоны
+      summary: Покемон по номеру
+      operationId: get_one_api_v1_pokemon__num__get
+      security:
+      - HTTPBearer: []
+      parameters:
+      - name: num
+        in: path
+        required: true
+        schema:
+          type: string
+          title: Num
+      responses:
+        '200':
+          description: Successful Response
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Pokemon'
+        '401':
+          description: Нет токена или токен неверный
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '404':
+          description: Номер не найден
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Problem'
+        '422':
+          description: Validation Error
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPValidationError'
+components:
+  schemas:
+    Count:
+      properties:
+        count:
+          type: integer
+          title: Count
+          examples:
+          - 151
+      type: object
+      required:
+      - count
+      title: Count
+    HTTPValidationError:
+      properties:
+        detail:
+          items:
+            $ref: '#/components/schemas/ValidationError'
+          type: array
+          title: Detail
+      type: object
+      title: HTTPValidationError
+    LastUpdate:
+      properties:
+        updated_at:
+          type: string
+          format: date-time
+          title: Updated At
+          description: Дата и время последнего изменения набора (UTC)
+      type: object
+      required:
+      - updated_at
+      title: LastUpdate
+    Pokemon:
+      properties:
+        num:
+          type: string
+          pattern: ^\d{3}$
+          title: Num
+          description: Номер в Pokédex, три цифры
+          examples:
+          - '152'
+        name:
+          type: string
+          maxLength: 50
+          minLength: 1
+          title: Name
+          examples:
+          - Chikorita
+        img_url:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Img Url
+        height_m:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Height M
+          examples:
+          - 0.89
+        weight_kg:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Weight Kg
+          examples:
+          - 6.4
+        candy:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Candy
+          examples:
+          - Chikorita Candy
+        candy_count:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Candy Count
+          examples:
+          - 25
+        egg:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Egg
+          examples:
+          - 2 km
+        spawn_chance:
+          type: number
+          minimum: 0.0
+          title: Spawn Chance
+          default: 0
+          examples:
+          - 0.5
+        avg_spawns:
+          type: number
+          minimum: 0.0
+          title: Avg Spawns
+          default: 0
+          examples:
+          - 50
+        spawn_time:
+          anyOf:
+          - type: string
+            pattern: ^\d{2}:\d{2}$
+          - type: 'null'
+          title: Spawn Time
+          examples:
+          - '12:00'
+        types:
+          items:
+            type: string
+            enum:
+            - Bug
+            - Dragon
+            - Electric
+            - Fairy
+            - Fighting
+            - Fire
+            - Flying
+            - Ghost
+            - Grass
+            - Ground
+            - Ice
+            - Normal
+            - Poison
+            - Psychic
+            - Rock
+            - Steel
+            - Water
+            - Dark
+          type: array
+          maxItems: 2
+          minItems: 1
+          title: Types
+          examples:
+          - - Grass
+        weaknesses:
+          items:
+            type: string
+            enum:
+            - Bug
+            - Dragon
+            - Electric
+            - Fairy
+            - Fighting
+            - Fire
+            - Flying
+            - Ghost
+            - Grass
+            - Ground
+            - Ice
+            - Normal
+            - Poison
+            - Psychic
+            - Rock
+            - Steel
+            - Water
+            - Dark
+          type: array
+          title: Weaknesses
+          default: []
+          examples:
+          - - Fire
+            - Ice
+        id:
+          type: integer
+          title: Id
+        prev_evolution:
+          items:
+            type: string
+          type: array
+          title: Prev Evolution
+          default: []
+        next_evolution:
+          items:
+            type: string
+          type: array
+          title: Next Evolution
+          default: []
+      type: object
+      required:
+      - num
+      - name
+      - height_m
+      - weight_kg
+      - types
+      - id
+      title: Pokemon
+    PokemonIn:
+      properties:
+        num:
+          type: string
+          pattern: ^\d{3}$
+          title: Num
+          description: Номер в Pokédex, три цифры
+          examples:
+          - '152'
+        name:
+          type: string
+          maxLength: 50
+          minLength: 1
+          title: Name
+          examples:
+          - Chikorita
+        img_url:
+          anyOf:
+          - type: string
+            maxLength: 200
+          - type: 'null'
+          title: Img Url
+        height_m:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Height M
+          examples:
+          - 0.89
+        weight_kg:
+          type: number
+          exclusiveMinimum: 0.0
+          title: Weight Kg
+          examples:
+          - 6.4
+        candy:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Candy
+          examples:
+          - Chikorita Candy
+        candy_count:
+          anyOf:
+          - type: integer
+            minimum: 0.0
+          - type: 'null'
+          title: Candy Count
+          examples:
+          - 25
+        egg:
+          anyOf:
+          - type: string
+          - type: 'null'
+          title: Egg
+          examples:
+          - 2 km
+        spawn_chance:
+          type: number
+          minimum: 0.0
+          title: Spawn Chance
+          default: 0
+          examples:
+          - 0.5
+        avg_spawns:
+          type: number
+          minimum: 0.0
+          title: Avg Spawns
+          default: 0
+          examples:
+          - 50
+        spawn_time:
+          anyOf:
+          - type: string
+            pattern: ^\d{2}:\d{2}$
+          - type: 'null'
+          title: Spawn Time
+          examples:
+          - '12:00'
+        types:
+          items:
+            type: string
+            enum:
+            - Bug
+            - Dragon
+            - Electric
+            - Fairy
+            - Fighting
+            - Fire
+            - Flying
+            - Ghost
+            - Grass
+            - Ground
+            - Ice
+            - Normal
+            - Poison
+            - Psychic
+            - Rock
+            - Steel
+            - Water
+            - Dark
+          type: array
+          maxItems: 2
+          minItems: 1
+          title: Types
+          examples:
+          - - Grass
+        weaknesses:
+          items:
+            type: string
+            enum:
+            - Bug
+            - Dragon
+            - Electric
+            - Fairy
+            - Fighting
+            - Fire
+            - Flying
+            - Ghost
+            - Grass
+            - Ground
+            - Ice
+            - Normal
+            - Poison
+            - Psychic
+            - Rock
+            - Steel
+            - Water
+            - Dark
+          type: array
+          title: Weaknesses
+          default: []
+          examples:
+          - - Fire
+            - Ice
+      type: object
+      required:
+      - num
+      - name
+      - height_m
+      - weight_kg
+      - types
+      title: PokemonIn
+    Problem:
+      properties:
+        detail:
+          type: string
+          title: Detail
+      type: object
+      required:
+      - detail
+      title: Problem
+    ValidationError:
+      properties:
+        loc:
+          items:
+            anyOf:
+            - type: string
+            - type: integer
+          type: array
+          title: Location
+        msg:
+          type: string
+          title: Message
+        type:
+          type: string
+          title: Error Type
+        input:
+          title: Input
+        ctx:
+          type: object
+          title: Context
+      type: object
+      required:
+      - loc
+      - msg
+      - type
+      title: ValidationError
+  securitySchemes:
+    HTTPBearer:
+      type: http
+      description: Токен доступа, выдаётся администратором API
+      scheme: bearer

@@ -1,0 +1,5 @@
+interface:
+  display_name: "STU"
+  short_description: "Отчёты СФУ с титульным листом из образца"
+policy:
+  allow_implicit_invocation: false

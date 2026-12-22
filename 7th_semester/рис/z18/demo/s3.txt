@@ -1,0 +1,12 @@
+S3. Ошибки в формате RFC 7807 (application/problem+json)
+без токена                       -> 401 application/problem+json Unauthorized: Bearer token is required
+просроченный токен               -> 401 application/problem+json Unauthorized: invalid token: token expired
+подделанная подпись              -> 401 application/problem+json Unauthorized: invalid token: bad signature
+scope только orders:read         -> 403 application/problem+json Forbidden: scope orders:write is required
+нет Idempotency-Key              -> 400 application/problem+json Bad Request: header Idempotency-Key (8-64 chars) is required
+тело не JSON                     -> 400 application/problem+json Bad Request: request body is not a valid JSON object
+quantity=0, плохой токен карты   -> 422 application/problem+json Validation Failed: order data violates business rules
+                                    items.0.quantity: Input should be greater than or equal to 1
+                                    paymentToken: String should match pattern '^tok_[A-Za-z0-9]{8,32}$'
+несуществующий заказ             -> 404 application/problem+json Not Found: order ord_000000000000 not found
+отмена доставленного             -> 409 application/problem+json Conflict: order in status DELIVERED cannot be cancelled

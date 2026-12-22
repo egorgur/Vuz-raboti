@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns="http://example.com/order"
+           targetNamespace="http://example.com/order"
+           elementFormDefault="qualified">
+
+  <xs:simpleType name="OrderIdType">
+    <xs:restriction base="xs:string">
+      <xs:length value="10"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ProductIdType">
+    <xs:restriction base="xs:string">
+      <xs:length value="8"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="MoneyType">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0"/>
+      <xs:fractionDigits value="2"/>
+      <xs:pattern value="\d+\.\d{2}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="StatusType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="New"/>
+      <xs:enumeration value="Processing"/>
+      <xs:enumeration value="Shipped"/>
+      <xs:enumeration value="Delivered"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="ItemType">
+    <xs:sequence>
+      <xs:element name="ProductId" type="ProductIdType"/>
+      <xs:element name="Quantity" type="xs:positiveInteger"/>
+      <xs:element name="Price" type="MoneyType"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="ItemsType">
+    <xs:sequence>
+      <xs:element name="Item" type="ItemType" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:element name="Order">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="OrderId" type="OrderIdType"/>
+        <xs:element name="Customer">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:minLength value="1"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+        <xs:element name="Date" type="xs:date"/>
+        <xs:element name="Items" type="ItemsType"/>
+        <xs:element name="Total" type="MoneyType" minOccurs="0"/>
+        <xs:element name="Status" type="StatusType"/>
+      </xs:sequence>
+      <xs:attribute name="version" type="xs:string" fixed="1.0" use="required"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:b="http://bank.example/payments/v1">
+  <soap:Header>
+    
+  </soap:Header>
+  <soap:Body>
+    <b:ChargeResponse><b:transactionId>txn_c0419d63d3d3</b:transactionId><b:status>APPROVED</b:status><b:processedAt>2026-12-22T05:33:53.670Z</b:processedAt></b:ChargeResponse>
+  </soap:Body>
+</soap:Envelope>

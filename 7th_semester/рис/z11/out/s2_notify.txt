@@ -1,0 +1,35 @@
+$ python notify_worker.py setup
+очереди и привязки созданы: {'notify.email': ['email.*'], 'notify.sms': ['sms.*'], 'notify.push': ['push.*'], 'notify.audit': ['email.#', 'sms.#', 'push.#']}
+$ python notify_publisher.py
+опубликовано email.order_created    Заказ 501 оформлен
+опубликовано sms.order_shipped      Заказ 501 передан курьеру
+опубликовано push.order_shipped     Курьер в пути
+опубликовано email.password_reset   Ссылка для сброса пароля
+опубликовано sms.order_delivered    Заказ 501 доставлен
+опубликовано fax.order_created      канала fax нет: сообщение уйдёт в alternate-exchange
+$ python notify_worker.py
+[email-worker] получено 2
+    email.order_created    -> ivan@example.com: Заказ 501 оформлен
+    email.password_reset   -> ivan@example.com: Ссылка для сброса пароля
+[sms-worker] получено 2
+    sms.order_shipped      -> +70000000000: Заказ 501 передан курьеру
+    sms.order_delivered    -> +70000000000: Заказ 501 доставлен
+[push-worker] получено 1
+    push.order_shipped     -> device-7f3a: Курьер в пути
+[audit-worker] получено 5
+    email.order_created    -> ivan@example.com: Заказ 501 оформлен
+    sms.order_shipped      -> +70000000000: Заказ 501 передан курьеру
+    push.order_shipped     -> device-7f3a: Курьер в пути
+    email.password_reset   -> ivan@example.com: Ссылка для сброса пароля
+    sms.order_delivered    -> +70000000000: Заказ 501 доставлен
+[unrouted-worker] получено 1
+    fax.order_created      -> 000: канала fax нет: сообщение уйдёт в alternate-exchange
+$ rabbitmqctl list_bindings source_name routing_key destination_name
+source_name	routing_key	destination_name
+notifications	email.#	notify.audit
+notifications	email.*	notify.email
+notifications	push.#	notify.audit
+notifications	push.*	notify.push
+notifications	sms.#	notify.audit
+notifications	sms.*	notify.sms
+notifications.unrouted	notify.unrouted	notify.unrouted

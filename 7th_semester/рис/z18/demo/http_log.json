@@ -1,0 +1,790 @@
+[
+ {
+  "op": "createOrder",
+  "status": 201,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_54809aa2088d",
+   "status": "PAID",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_7bf7531a45dd",
+   "courierId": null,
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:05.027Z",
+   "updatedAt": "2026-12-22T05:41:05.061Z"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 200,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_54809aa2088d",
+   "status": "DELIVERED",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_7bf7531a45dd",
+   "courierId": "cour_017",
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:05.027Z",
+   "updatedAt": "2026-12-22T05:41:11.172Z"
+  }
+ },
+ {
+  "op": "createOrder",
+  "status": 201,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_54809aa2088d",
+   "status": "PAID",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_7bf7531a45dd",
+   "courierId": null,
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:05.027Z",
+   "updatedAt": "2026-12-22T05:41:05.061Z"
+  }
+ },
+ {
+  "op": "createOrder",
+  "status": 409,
+  "content_type": "application/problem+json",
+  "body": {
+   "type": "https://api.food.example/problems/conflict",
+   "title": "Conflict",
+   "status": 409,
+   "detail": "Idempotency-Key was already used with another body",
+   "instance": "/api/v1/orders",
+   "correlationId": "827d6d00-a60e-4cd3-b6ea-3fe6a6f1446c"
+  }
+ },
+ {
+  "op": "createOrder",
+  "status": 401,
+  "content_type": "application/problem+json",
+  "body": {
+   "type": "https://api.food.example/problems/unauthorized",
+   "title": "Unauthorized",
+   "status": 401,
+   "detail": "Bearer token is required",
+   "instance": "/api/v1/orders",
+   "correlationId": "758ea93f-a21f-449d-8945-ceb5180a82ce"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 401,
+  "content_type": "application/problem+json",
+  "body": {
+   "type": "https://api.food.example/problems/unauthorized",
+   "title": "Unauthorized",
+   "status": 401,
+   "detail": "invalid token: token expired",
+   "instance": "/api/v1/orders/ord_54809aa2088d",
+   "correlationId": "4bde5362-6f0f-4011-8fc0-b4d4ee9256c0"
+  }
+ },
+ {
+  "op": "createOrder",
+  "status": 403,
+  "content_type": "application/problem+json",
+  "body": {
+   "type": "https://api.food.example/problems/forbidden",
+   "title": "Forbidden",
+   "status": 403,
+   "detail": "scope orders:write is required",
+   "instance": "/api/v1/orders",
+   "correlationId": "91c7d6ae-fb88-41ff-9b4c-6891846cfe20"
+  }
+ },
+ {
+  "op": "createOrder",
+  "status": 400,
+  "content_type": "application/problem+json",
+  "body": {
+   "type": "https://api.food.example/problems/bad-request",
+   "title": "Bad Request",
+   "status": 400,
+   "detail": "header Idempotency-Key (8-64 chars) is required",
+   "instance": "/api/v1/orders",
+   "correlationId": "c8c97d81-063a-4c56-8426-4996147ce525"
+  }
+ },
+ {
+  "op": "createOrder",
+  "status": 400,
+  "content_type": "application/problem+json",
+  "body": {
+   "type": "https://api.food.example/problems/bad-request",
+   "title": "Bad Request",
+   "status": 400,
+   "detail": "request body is not a valid JSON object",
+   "instance": "/api/v1/orders",
+   "correlationId": "827e1a9d-333e-442b-9977-07cffd57ffac"
+  }
+ },
+ {
+  "op": "createOrder",
+  "status": 422,
+  "content_type": "application/problem+json",
+  "body": {
+   "type": "https://api.food.example/problems/validation-failed",
+   "title": "Validation Failed",
+   "status": 422,
+   "detail": "order data violates business rules",
+   "instance": "/api/v1/orders",
+   "correlationId": "b0dc1d6d-c1c7-4c6e-81bd-fbd202d94ebe",
+   "errors": [
+    {
+     "field": "items.0.quantity",
+     "message": "Input should be greater than or equal to 1"
+    },
+    {
+     "field": "paymentToken",
+     "message": "String should match pattern '^tok_[A-Za-z0-9]{8,32}$'"
+    }
+   ]
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 404,
+  "content_type": "application/problem+json",
+  "body": {
+   "type": "https://api.food.example/problems/not-found",
+   "title": "Not Found",
+   "status": 404,
+   "detail": "order ord_000000000000 not found",
+   "instance": "/api/v1/orders/ord_000000000000",
+   "correlationId": "89933d87-43a6-4616-8fca-75b467dc1679"
+  }
+ },
+ {
+  "op": "cancelOrder",
+  "status": 409,
+  "content_type": "application/problem+json",
+  "body": {
+   "type": "https://api.food.example/problems/conflict",
+   "title": "Conflict",
+   "status": 409,
+   "detail": "order in status DELIVERED cannot be cancelled",
+   "instance": "/api/v1/orders/ord_54809aa2088d/cancel",
+   "correlationId": "fc4ee322-7ee4-4d80-ae7a-1e80fde7c399",
+   "currentStatus": "DELIVERED"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 200,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_54809aa2088d",
+   "status": "DELIVERED",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_7bf7531a45dd",
+   "courierId": "cour_017",
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:05.027Z",
+   "updatedAt": "2026-12-22T05:41:11.172Z"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 200,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_54809aa2088d",
+   "status": "DELIVERED",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_7bf7531a45dd",
+   "courierId": "cour_017",
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:05.027Z",
+   "updatedAt": "2026-12-22T05:41:11.172Z"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 200,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_54809aa2088d",
+   "status": "DELIVERED",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_7bf7531a45dd",
+   "courierId": "cour_017",
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:05.027Z",
+   "updatedAt": "2026-12-22T05:41:11.172Z"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 200,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_54809aa2088d",
+   "status": "DELIVERED",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_7bf7531a45dd",
+   "courierId": "cour_017",
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:05.027Z",
+   "updatedAt": "2026-12-22T05:41:11.172Z"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 200,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_54809aa2088d",
+   "status": "DELIVERED",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_7bf7531a45dd",
+   "courierId": "cour_017",
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:05.027Z",
+   "updatedAt": "2026-12-22T05:41:11.172Z"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 200,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_54809aa2088d",
+   "status": "DELIVERED",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_7bf7531a45dd",
+   "courierId": "cour_017",
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:05.027Z",
+   "updatedAt": "2026-12-22T05:41:11.172Z"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 200,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_54809aa2088d",
+   "status": "DELIVERED",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_7bf7531a45dd",
+   "courierId": "cour_017",
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:05.027Z",
+   "updatedAt": "2026-12-22T05:41:11.172Z"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 200,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_54809aa2088d",
+   "status": "DELIVERED",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_7bf7531a45dd",
+   "courierId": "cour_017",
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:05.027Z",
+   "updatedAt": "2026-12-22T05:41:11.172Z"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 200,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_54809aa2088d",
+   "status": "DELIVERED",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_7bf7531a45dd",
+   "courierId": "cour_017",
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:05.027Z",
+   "updatedAt": "2026-12-22T05:41:11.172Z"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 200,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_54809aa2088d",
+   "status": "DELIVERED",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_7bf7531a45dd",
+   "courierId": "cour_017",
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:05.027Z",
+   "updatedAt": "2026-12-22T05:41:11.172Z"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 200,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_54809aa2088d",
+   "status": "DELIVERED",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_7bf7531a45dd",
+   "courierId": "cour_017",
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:05.027Z",
+   "updatedAt": "2026-12-22T05:41:11.172Z"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 429,
+  "content_type": "application/problem+json",
+  "body": {
+   "type": "https://api.food.example/problems/too-many-requests",
+   "title": "Too Many Requests",
+   "status": 429,
+   "detail": "limit 5 req/s, burst 10",
+   "instance": "/api/v1/orders/ord_54809aa2088d",
+   "correlationId": "3723b8fb-04fb-4c8b-ab8e-3b2619ae9219"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 429,
+  "content_type": "application/problem+json",
+  "body": {
+   "type": "https://api.food.example/problems/too-many-requests",
+   "title": "Too Many Requests",
+   "status": 429,
+   "detail": "limit 5 req/s, burst 10",
+   "instance": "/api/v1/orders/ord_54809aa2088d",
+   "correlationId": "7e17fe8e-e87b-4386-984d-e3d4ca922714"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 429,
+  "content_type": "application/problem+json",
+  "body": {
+   "type": "https://api.food.example/problems/too-many-requests",
+   "title": "Too Many Requests",
+   "status": 429,
+   "detail": "limit 5 req/s, burst 10",
+   "instance": "/api/v1/orders/ord_54809aa2088d",
+   "correlationId": "b5108e7d-cfa9-466a-857f-1367ad3d2e5c"
+  }
+ },
+ {
+  "op": "getOrder",
+  "status": 429,
+  "content_type": "application/problem+json",
+  "body": {
+   "type": "https://api.food.example/problems/too-many-requests",
+   "title": "Too Many Requests",
+   "status": 429,
+   "detail": "limit 5 req/s, burst 10",
+   "instance": "/api/v1/orders/ord_54809aa2088d",
+   "correlationId": "397eb1f0-e5ce-4463-951f-d6b20fc24263"
+  }
+ },
+ {
+  "op": "createOrder",
+  "status": 202,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_10168c6448f8",
+   "status": "PAYMENT_PENDING",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": null,
+   "courierId": null,
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:12.983Z",
+   "updatedAt": "2026-12-22T05:41:13.564Z"
+  }
+ },
+ {
+  "op": "createOrder",
+  "status": 202,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_cd82115f3865",
+   "status": "PAYMENT_PENDING",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": null,
+   "courierId": null,
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:13.616Z",
+   "updatedAt": "2026-12-22T05:41:14.311Z"
+  }
+ },
+ {
+  "op": "createOrder",
+  "status": 202,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_f19244a628b8",
+   "status": "PAYMENT_PENDING",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": null,
+   "courierId": null,
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:14.363Z",
+   "updatedAt": "2026-12-22T05:41:14.985Z"
+  }
+ },
+ {
+  "op": "createOrder",
+  "status": 202,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_69db3a585b97",
+   "status": "PAYMENT_PENDING",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": null,
+   "courierId": null,
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:15.040Z",
+   "updatedAt": "2026-12-22T05:41:15.049Z"
+  }
+ },
+ {
+  "op": "createOrder",
+  "status": 202,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_35b13c00c215",
+   "status": "PAYMENT_PENDING",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": null,
+   "courierId": null,
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:26.872Z",
+   "updatedAt": "2026-12-22T05:41:33.494Z"
+  }
+ },
+ {
+  "op": "createOrder",
+  "status": 201,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_5c3017c3f063",
+   "status": "PAID",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_closed",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_82923e72bc8b",
+   "courierId": null,
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:38.828Z",
+   "updatedAt": "2026-12-22T05:41:38.850Z"
+  }
+ },
+ {
+  "op": "createOrder",
+  "status": 201,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_e267c3997ac3",
+   "status": "PAID",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_06a81604483d",
+   "courierId": null,
+   "cancelReason": null,
+   "createdAt": "2026-12-22T05:41:41.014Z",
+   "updatedAt": "2026-12-22T05:41:41.037Z"
+  }
+ },
+ {
+  "op": "cancelOrder",
+  "status": 200,
+  "content_type": "application/json",
+  "body": {
+   "id": "ord_e267c3997ac3",
+   "status": "CANCELLED",
+   "customerId": "cust_ivan",
+   "restaurantId": "rest_pizza_1",
+   "items": [
+    {
+     "sku": "sku_margherita",
+     "name": "Пицца Маргарита",
+     "quantity": 2,
+     "price": 550.0
+    }
+   ],
+   "deliveryAddress": "Красноярск, ул. Киренского, 26",
+   "total": 1100.0,
+   "currency": "RUB",
+   "transactionId": "txn_06a81604483d",
+   "courierId": null,
+   "cancelReason": "cancelled by customer",
+   "createdAt": "2026-12-22T05:41:41.014Z",
+   "updatedAt": "2026-12-22T05:41:41.083Z"
+  }
+ },
+ {
+  "op": "cancelOrder",
+  "status": 409,
+  "content_type": "application/problem+json",
+  "body": {
+   "type": "https://api.food.example/problems/conflict",
+   "title": "Conflict",
+   "status": 409,
+   "detail": "order in status CANCELLED cannot be cancelled",
+   "instance": "/api/v1/orders/ord_e267c3997ac3/cancel",
+   "correlationId": "2b43fe81-1472-48aa-93c9-f831878dac22",
+   "currentStatus": "CANCELLED"
+  }
+ }
+]

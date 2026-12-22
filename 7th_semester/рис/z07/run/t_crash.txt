@@ -1,0 +1,9 @@
+== Надёжность: падение legacy (kill -9) во время приёма 2000 заказов
+  legacy убит после обработки 336 заказов
+  веб-приложение приняло заказы без ошибок: коды {202: 2000}
+  отставание группы legacy-orders, пока legacy не работает:
+    GROUP TOPIC PARTITION CURRENT-OFFSET LOG-END-OFFSET LAG CONSUMER-ID
+    legacy-orders legacy.orders 0 2738 3316 578 consumer-legacy-orders-2-6764b9fd-9bd9-4f21-b789-62a04f482f53
+    legacy-orders legacy.orders 1 2726 3292 566 consumer-legacy-orders-3-f7149472-53b0-465f-9c08-5839d0f30d68
+    legacy-orders legacy.orders 2 2879 3393 514 consumer-legacy-orders-4-bb8ae08d-6896-4898-a8fb-a4f16616b74d
+  после перезапуска догнал очередь за 40.1 с: обработано 2000/2000, потеряно 0, повторных доставок отсеяно 0

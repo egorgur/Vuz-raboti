@@ -1,0 +1,12 @@
+05:41:54.516 order      order created total=1100.00
+05:41:54.555 gateway    POST /api/v1/orders -> 201 47ms sub=cust_ivan
+05:41:54.629 order      published order.created
+05:41:54.636 order      published order.paid
+05:41:54.642 notify     notified: Заказ ord_24a11ebe6498 принят
+05:41:54.661 notify     notified: Заказ ord_24a11ebe6498 оплачен
+05:41:55.631 restaurant confirmed, ready in 16 min
+05:41:55.684 courier    courier cour_017 assigned
+05:41:55.684 notify     notified: Ресторан готовит заказ ord_24a11ebe6498
+05:41:55.711 notify     notified: Курьер назначен на заказ ord_24a11ebe6498
+05:41:57.685 courier    delivered
+05:41:57.711 notify     notified: Заказ ord_24a11ebe6498 доставлен

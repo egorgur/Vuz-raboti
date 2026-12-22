@@ -1,0 +1,478 @@
+# 1 Постановка задачи
+
+Цель работы: научиться читать, строить и применять схемы паттернов интеграции корпоративных приложений (Enterprise Integration Patterns, EIP) для маршрутизации, трансформации, разделения и агрегации сообщений. Работа включает теоретические вопросы со схемами паттернов, задания на Content-Based Router, Recipient List, Message Translator, Content Enricher, Normalizer, Splitter, Aggregator и Resequencer, а также комплексный конвейер обработки заказа.
+
+Для проверки решений все паттерны реализованы на Python в модуле eip.py (по функции или классу на паттерн) и запущены на данных из условия. Вывод программы приводится в соответствующих разделах. Схемы построены в Graphviz. На схемах серым прямоугольником обозначен паттерн, листом с загнутым углом обозначено сообщение, скруглённым прямоугольником обозначена система или канал.
+
+# 2 Теоретические вопросы
+
+Content-Based Router (маршрутизатор на основе содержимого) читает содержимое каждого сообщения (поле, заголовок, тип) и по правилам отправляет его ровно в один из нескольких выходных каналов. Отправителю не нужно знать, кто обработает сообщение: логика выбора собрана в одном месте. Пример из жизни – сортировка почты: сотрудник смотрит на индекс на конверте и кладёт письмо в мешок нужного направления (рисунок {f:cbrl}). Общая схема паттерна показана на рисунке {f:cbr}.
+
+FIG cbrl: fig/cbr_life.png | Content-Based Router в жизни: сортировка писем по индексу | 11.2
+
+FIG cbr: fig/cbr.png | Схема Content-Based Router | 11.2
+
+Recipient List (список получателей) отправляет копию одного сообщения сразу нескольким получателям, а список получателей вычисляется для каждого сообщения по правилам или берётся из заголовка (рисунок {f:rl}). Отличие от Content-Based Router в количестве выходов: маршрутизатор выбирает один канал из нескольких, Recipient List выбирает подмножество каналов и шлёт в каждый. От Publish-Subscribe он отличается тем, что получателей определяет отправляющая сторона, а не сами подписчики.
+
+FIG rl: fig/rl.png | Схема Recipient List | 12.6
+
+Splitter (разделитель) разбивает составное сообщение на несколько сообщений, по одному на элемент, чтобы их можно было обработать по отдельности, в том числе параллельно (рисунок {f:split}). Обычно он обрабатывает сообщения со списком однотипных элементов: заказ с позициями, пакет платежей, выписку с операциями, файл выгрузки с записями. В каждую часть копируется идентификатор исходного сообщения (ключ корреляции), а часто ещё номер части и общее их число, чтобы потом собрать результат.
+
+FIG split: fig/split.png | Схема Splitter | 8.3
+
+Aggregator (агрегатор) собирает несколько связанных сообщений в одно (рисунок {f:agg}). Какие сообщения объединять, он определяет по ключу корреляции, общему для всех частей (например, orderId), и хранит незавершённые группы. Когда группа готова, определяет условие завершения: пришло ожидаемое число частей (его передаёт Splitter), истёк тайм-аут, пришло сообщение-маркер конца или набралась достаточная выборка (например, первые три ответа поставщиков). Затем алгоритм агрегации строит итоговое сообщение.
+
+FIG agg: fig/agg.png | Схема Aggregator | 9.6
+
+Message Translator (транслятор) преобразует сообщение из формата одной системы в формат другой, не меняя смысла: меняются синтаксис (XML ↔ JSON, CSV, Protobuf), имена и структура полей, типы и единицы (рисунок {f:tr}). Пример: <Order><OrderId>ORD-001</OrderId><Total>5000</Total></Order> преобразуется в {"orderId": "ORD-001", "total": 5000}, где строка 5000 становится числом.
+
+FIG tr: fig/tr.png | Схема Message Translator | 16
+
+Content Enricher (обогатитель) добавляет в сообщение данные, которых в нём нет, но которые нужны получателю (рисунок {f:enr}). Недостающие данные он берёт из внешнего источника по ключу из сообщения: из базы данных или справочника, из другой системы по API (CRM, склад), из кеша, из конфигурации или вычисляет сам (например, курс валюты на дату).
+
+FIG enr: fig/enr.png | Схема Content Enricher | 11.2
+
+Resequencer (переупорядочиватель) восстанавливает исходный порядок сообщений, пришедших вперемешку (рисунок {f:reseq}). Он буферизует сообщения и выпускает их строго по возрастанию порядкового номера, придерживая те, перед которыми ещё не хватает предыдущего. Он нужен, когда порядок важен для результата, а канал его не гарантирует: параллельная обработка частей после Splitter, несколько потоков или узлов, повторная доставка. Примеры: операции по банковскому счёту, смена статусов заказа, части файла или видеопотока, события изменений базы данных (CDC).
+
+FIG reseq: fig/reseq.png | Схема Resequencer | 9.3
+
+Normalizer (нормализатор) приводит сообщения, которые приходят из разных источников в разных форматах, к одному каноническому формату (рисунок {f:norm}). Внутри он состоит из маршрутизатора, который определяет формат входящего сообщения, и набора трансляторов, по одному на каждый формат. Message Translator переводит один известный формат в другой. Normalizer работает с множеством источников и сам распознаёт формат. Иначе говоря, Normalizer – это Content-Based Router плюс несколько Message Translator с общим выходом.
+
+FIG norm: fig/norm.png | Схема Normalizer | 15.2
+
+# 3 Маршрутизация
+
+Задание 2.1. Content-Based Router. Схема маршрутизации заказов по сумме приведена на рисунке {f:t21}, результат для заданных сумм – в таблице {t:t21}.
+
+FIG t21: fig/t21.png | Маршрутизация заказов по сумме | 14.4
+
+TABLE t21: Маршрутизация заказов по сумме
+WIDTHS: 4,6
+| Сумма заказа | Куда направляется |
+| 120 000 ₽ | VIP-отдел |
+| 75 000 ₽ | отдел крупных заказов |
+| 30 000 ₽ | стандартный отдел |
+
+Псевдокод маршрутизатора:
+
+```
+функция маршрутизировать(заказ):
+    если заказ.сумма > 100000:
+        отправить(заказ, "очередь VIP-отдела")
+    иначе если заказ.сумма >= 50000:
+        отправить(заказ, "очередь отдела крупных заказов")
+    иначе:
+        отправить(заказ, "очередь стандартного отдела")
+```
+
+Условия проверяются от большей суммы к меньшей, поэтому каждое следующее условие проверяет только нижнюю границу. Граничные значения из условия задачи: ровно 100 000 ₽ попадает в отдел крупных заказов (VIP начинается со строго большей суммы), ровно 50 000 ₽ – тоже в отдел крупных заказов. Проверка функции content_based_router:
+
+```
+== 2.1 Content-Based Router
+   120000 ₽ -> vip
+    75000 ₽ -> large
+    30000 ₽ -> standard
+   100000 ₽ -> large
+    50000 ₽ -> large
+```
+
+Задание 2.2. Recipient List. Схема рассылки уведомлений о новом заказе приведена на рисунке {f:t22}.
+
+FIG t22: fig/t22.png | Рассылка уведомлений о новом заказе | 13.2
+
+Списки получателей:
+- обычный заказ: склад, бухгалтерия, логистика, email клиенту;
+- VIP-заказ: те же четыре получателя и персональный менеджер клиента.
+
+Как система узнаёт, кому отправлять. Recipient List читает тип заказа (поле type или признак VIP у клиента) и берёт список получателей из таблицы правил «тип заказа → получатели», которая хранится в конфигурации или базе. Поэтому нового получателя можно добавить без изменения кода. Персональный менеджер определяется обогащением: по customerId из CRM берётся managerId. Если менеджер не назначен, уведомление уходит дежурному менеджеру. Альтернатива – отправитель сам кладёт список получателей в заголовок сообщения, но тогда правила расползаются по отправителям. Проверка:
+
+```
+== 2.2 Recipient List
+  обычный: ['warehouse', 'accounting', 'logistics', 'email:customer']
+  VIP:     ['warehouse', 'accounting', 'logistics', 'email:customer', 'manager:m-17']
+```
+
+# 4 Трансформация
+
+Задание 3.1. Message Translator. Схема и результат преобразования показаны на рисунке {f:t31}. JSON после преобразования:
+
+```
+{
+  "orderId": "ORD-001",
+  "customer": "Иван Петров",
+  "total": 5000
+}
+```
+
+FIG t31: fig/t31.png | Преобразование XML-заказа в JSON | 16
+
+Имена элементов переводятся в стиль camelCase, текст Total преобразуется в число, потому что в XML все значения текстовые. Инструменты для такого преобразования: на Python – xmltodict или xml.etree.ElementTree, на Java – Jackson (XmlMapper и ObjectMapper) или JAXB, независимо от языка – XSLT 3.0 с функцией xml-to-json, в интеграционных платформах – готовые компоненты (marshal/unmarshal в Apache Camel, DataWeave в Mule). В работе использована функция translator_xml_to_json на ElementTree:
+
+```
+== 3.1 Message Translator
+--- JSON
+{"orderId": "ORD-001", "customer": "Иван Петров", "total": 5000}
+```
+
+Задание 3.2. Content Enricher. Схема обогащения приведена на рисунке {f:t32}. Итоговое сообщение:
+
+```
+{
+  "orderId": "ORD-001",
+  "customerId": 123,
+  "customerName": "Иван Петров",
+  "customerEmail": "ivan@example.com",
+  "total": 5000
+}
+```
+
+FIG t32: fig/t32.png | Обогащение заказа данными клиента | 14.6
+
+Дополнительные данные берутся из справочника клиентов в CRM: обогатитель выполняет запрос по ключу customerId (GET /customers/123 или SELECT по таблице клиентов) и копирует из ответа имя и email. Если клиента нет, сообщение не теряется, а уходит в канал ошибок. Справочник можно кешировать, так как данные клиента меняются редко.
+
+Задание 3.3. Normalizer. Схема нормализации приведена на рисунке {f:t33}. Канонический формат: {"name": строка, "phone": строка в формате E.164, то есть +7 и 10 цифр}. Пример: { "name": "Иван", "phone": "+79990001122" }.
+
+FIG t33: fig/t33.png | Нормализация данных трёх CRM | 16
+
+Источник определяется по набору полей, после чего применяется своё преобразование:
+- CRM-A (есть ключ client_name): client_name переименовывается в name, client_phone в phone, номер уже в формате +7;
+- CRM-B (есть ключи name и phone): имя без изменений, номер 89990001122 приводится к +79990001122 заменой ведущей 8 на +7;
+- CRM-C (есть ключ fullName): fullName становится name, из вложенного объекта contact берётся value, если type равен phone.
+
+Для всех источников телефон дополнительно очищается от пробелов, скобок и дефисов и проверяется на 11 цифр. Проверка:
+
+```
+== 3.3 Normalizer
+--- {"client_name": "Иван", "client_phone": "+79990001122"}
+{"name": "Иван", "phone": "+79990001122", "source": "CRM-A"}
+--- {"name": "Иван", "phone": "89990001122"}
+{"name": "Иван", "phone": "+79990001122", "source": "CRM-B"}
+--- {"fullName": "Иван", "contact": {"type": "phone", "value": "+79990001122"}}
+{"name": "Иван", "phone": "+79990001122", "source": "CRM-C"}
+```
+
+# 5 Разделение и агрегация
+
+Задание 4.1. Splitter. Схема разделения приведена на рисунке {f:t41}. После разделения получаются три сообщения:
+
+```
+{"orderId": "ORD-001", "seq": 1, "size": 3, "productId": "P100", "qty": 2}
+{"orderId": "ORD-001", "seq": 2, "size": 3, "productId": "P200", "qty": 1}
+{"orderId": "ORD-001", "seq": 3, "size": 3, "productId": "P300", "qty": 5}
+```
+
+FIG t41: fig/t41.png | Разделение заказа на позиции | 12.3
+
+Для последующей агрегации в каждое сообщение копируется orderId (ключ корреляции). Дополнительно добавлены seq (номер позиции) и size (сколько всего частей): по size агрегатор понимает, сколько сообщений ждать, а по seq восстанавливает исходный порядок позиций.
+
+Задание 4.2. Aggregator. Схема агрегации приведена на рисунке {f:t42}. Сообщения группируются по orderId. Условие завершения: получено столько разных сообщений с этим orderId, сколько указано в size, то есть 3. На случай потери части добавлен тайм-аут: если за отведённое время группа не собралась, агрегатор выпускает неполный результат с пометкой или отправляет группу в канал ошибок. Повторно доставленная часть (тот же productId) не учитывается дважды. Итоговое сообщение:
+
+```
+{
+  "orderId": "ORD-001",
+  "allAvailable": false,
+  "items": [
+    {"productId": "P100", "available": true},
+    {"productId": "P200", "available": false},
+    {"productId": "P300", "available": true}
+  ]
+}
+```
+
+FIG t42: fig/t42.png | Агрегация результатов проверки склада | 12.3
+
+Проверка на классе Aggregator, когда результаты пришли в порядке P300, P100, P100 (дубль), P200:
+
+```
+== 4.2 Aggregator (результаты приходят в другом порядке, один дубль)
+  принят P300 -> группа не полна
+  принят P100 -> группа не полна
+  принят P100 -> группа не полна
+  принят P200 -> готово
+--- итог
+{"orderId": "ORD-001", "allAvailable": false, "items": [{"productId": "P100", "available": true}, {"productId": "P200", "available": false}, {"productId": "P300", "available": true}]}
+```
+
+Задание 4.3. Resequencer. Схема переупорядочивания приведена на рисунке {f:t43}. Сообщения сортируются по полю seq. Правильный порядок после Resequencer: 1 – «Первое», 2 – «Второе», 3 – «Третье», 4 – «Четвёртое».
+
+FIG t43: fig/t43.png | Восстановление порядка сообщений | 11.2
+
+Resequencer не ждёт все сообщения, чтобы отсортировать их разом: он выпускает каждое сразу, как только пришли все предыдущие номера. Это видно по выводу программы. Сообщение 3 придерживается до прихода 1 и 2, сообщение 1 выпускается сразу, а после прихода 2 выходят 2, 3 и 4:
+
+```
+== 4.3 Resequencer
+  пришло seq=3 -> выпущено []
+  пришло seq=1 -> выпущено ['Первое']
+  пришло seq=4 -> выпущено []
+  пришло seq=2 -> выпущено ['Второе', 'Третье', 'Четвёртое']
+```
+
+# 6 Комплексный конвейер обработки заказа
+
+Общая схема конвейера приведена на рисунке {f:t5}, паттерны шагов и передаваемые данные – в таблице {t:t5}. Приём заказа (шаг 1 условия) выполняет канал-адаптер, который читает XML из очереди или HTTP-точки и передаёт его нормализатору, поэтому на схеме шаги 1 и 2 объединены.
+
+FIG t5: fig/t5.png | Конвейер обработки заказа | 10
+
+TABLE t5: Шаги конвейера
+WIDTHS: 0.6,2.2,3.2,4
+| Шаг | Паттерн | Что делает | Какие данные передаются дальше |
+| 1–2 | Channel Adapter и Normalizer | принимает XML от партнёров и приводит его к каноническому формату | канонический заказ: orderId, customerId, type, items[productId, qty, price] |
+| 3 | Content-Based Router | по сумме и признаку клиента направляет в VIP-канал или обычный | тот же заказ с вычисленной суммой и type = VIP или Regular |
+| 4 | Splitter | разбивает заказ на позиции | сообщения-позиции: orderId, seq, size, productId, qty, price |
+| 5 | Content Enricher | запрашивает у склада остаток по productId | позиции с inStock и признаком available |
+| 6 | Aggregator | собирает позиции по orderId, ждёт size частей | заказ с результатами проверки и признаком allAvailable |
+| 7 | Message Translator | переводит внутренний формат в формат клиента | JSON для клиента: номер, статус, список отсутствующих товаров, сумма |
+| 8 | Recipient List | рассылает результат клиенту, в CRM, логистику, для VIP менеджеру | копии клиентского сообщения в каналы получателей |
+
+Конвейер реализован функцией pipeline в eip.py и запущен на заказе из трёх позиций на сумму 111 000 ₽, одна из которых отсутствует на складе. Позиции после обогащения поступают в агрегатор в обратном порядке, но собираются правильно:
+
+```
+== 5 Конвейер
+--- 1-2 Normalizer -> канонический заказ
+{"orderId": "ORD-777", "customerId": 123, "type": "Regular", "items": [{"productId": "P100", "qty": 2, "price": 45000.0}, {"productId": "P200", "qty": 1, "price": 15000.0}, {"productId": "P300", "qty": 5, "price": 1200.0}]}
+--- 3 Content-Based Router
+сумма 111000 -> канал vip
+--- 4 Splitter
+3 сообщения с orderId=ORD-777, size=3
+--- 5 Content Enricher
+{"orderId": "ORD-777", "seq": 1, "size": 3, "productId": "P100", "qty": 2, "price": 45000.0, "inStock": 10, "available": true}
+--- 5 Content Enricher
+{"orderId": "ORD-777", "seq": 2, "size": 3, "productId": "P200", "qty": 1, "price": 15000.0, "inStock": 0, "available": false}
+--- 5 Content Enricher
+{"orderId": "ORD-777", "seq": 3, "size": 3, "productId": "P300", "qty": 5, "price": 1200.0, "inStock": 7, "available": true}
+--- 6 Aggregator
+{"orderId": "ORD-777", "allAvailable": false, "items": [{"productId": "P100", "available": true}, {"productId": "P200", "available": false}, {"productId": "P300", "available": true}]}
+--- 7 Message Translator -> формат клиента
+{"order": "ORD-777", "status": "PARTIAL", "missing": ["P200"], "sum": 111000.0}
+--- 8 Recipient List
+["warehouse", "accounting", "logistics", "email:customer", "manager:на-дежурстве"]
+```
+
+Заказ ушёл по VIP-каналу, потому что сумма больше 100 000 ₽, поэтому в списке получателей появился менеджер. Так как товара P200 нет на складе, статус для клиента – PARTIAL с указанием отсутствующей позиции.
+
+Полный код модуля eip.py:
+
+```
+"""Паттерны интеграции (EIP) на данных аудиторной работы 4: каждая функция – отдельный паттерн."""
+import json
+from xml.etree import ElementTree as ET
+
+# ---------- маршрутизация ----------
+
+def content_based_router(order: dict) -> str:
+    """Content-Based Router: канал выбирается по содержимому (сумме заказа)."""
+    total = order["total"]
+    if total > 100_000:
+        return "vip"
+    if total >= 50_000:
+        return "large"
+    return "standard"
+
+
+BASE_RECIPIENTS = ["warehouse", "accounting", "logistics", "email:customer"]
+
+
+def recipient_list(order: dict) -> list[str]:
+    """Recipient List: одно сообщение уходит нескольким получателям, список вычисляется по правилам."""
+    recipients = list(BASE_RECIPIENTS)
+    if order.get("type") == "VIP":
+        recipients.append(f"manager:{order.get('managerId', 'на-дежурстве')}")
+    return recipients
+
+
+# ---------- трансформация ----------
+
+def translator_xml_to_json(xml_text: str) -> dict:
+    """Message Translator: XML -> JSON того же смысла, имена в camelCase, Total -> число."""
+    root = ET.fromstring(xml_text)
+    out = {}
+    for el in root:
+        key = el.tag[0].lower() + el.tag[1:]
+        text = el.text or ""
+        out[key] = int(text) if key == "total" else text
+    return out
+
+
+CUSTOMERS = {123: {"id": 123, "name": "Иван Петров", "email": "ivan@example.com"}}  # справочник CRM
+
+
+def content_enricher(order: dict, lookup=CUSTOMERS.get) -> dict:
+    """Content Enricher: дополняет сообщение данными из внешнего источника по ключу customerId."""
+    c = lookup(order["customerId"])
+    if c is None:
+        raise LookupError(f"клиент {order['customerId']} не найден в CRM")
+    return {"orderId": order["orderId"], "customerId": order["customerId"],
+            "customerName": c["name"], "customerEmail": c["email"], "total": order["total"]}
+
+
+def normalize_phone(p: str) -> str:
+    digits = "".join(ch for ch in p if ch.isdigit())
+    if len(digits) == 11 and digits[0] in "78":
+        return "+7" + digits[1:]
+    raise ValueError(f"не похоже на российский номер: {p}")
+
+
+def normalizer(msg: dict) -> dict:
+    """Normalizer: распознаёт формат источника и вызывает для него свой транслятор."""
+    if "client_name" in msg:                                  # CRM-A
+        name, phone, src = msg["client_name"], msg["client_phone"], "CRM-A"
+    elif "fullName" in msg:                                   # CRM-C
+        c = msg["contact"]
+        if c["type"] != "phone":
+            raise ValueError("CRM-C: контакт не телефон")
+        name, phone, src = msg["fullName"], c["value"], "CRM-C"
+    elif "name" in msg and "phone" in msg:                    # CRM-B
+        name, phone, src = msg["name"], msg["phone"], "CRM-B"
+    else:
+        raise ValueError(f"неизвестный формат: {msg}")
+    return {"name": name, "phone": normalize_phone(phone), "source": src}
+
+
+# ---------- разделение и агрегация ----------
+
+def splitter(order: dict) -> list[dict]:
+    """Splitter: составное сообщение -> по сообщению на позицию; orderId и размер группы копируются."""
+    n = len(order["items"])
+    return [{"orderId": order["orderId"], "seq": i + 1, "size": n, **item}
+            for i, item in enumerate(order["items"])]
+
+
+class Aggregator:
+    """Aggregator: копит сообщения по ключу корреляции orderId, завершает группу, когда пришли все size."""
+
+    def __init__(self, expected: dict[str, int]):
+        self.expected = expected          # orderId -> сколько частей ждать (из Splitter)
+        self.groups: dict[str, list] = {}
+
+    def add(self, msg: dict) -> dict | None:
+        g = self.groups.setdefault(msg["orderId"], [])
+        if any(m["productId"] == msg["productId"] for m in g):  # дубль при повторной доставке
+            return None
+        g.append(msg)
+        if len(g) < self.expected[msg["orderId"]]:
+            return None
+        del self.groups[msg["orderId"]]
+        return {"orderId": msg["orderId"],
+                "allAvailable": all(m["available"] for m in g),
+                "items": [{"productId": m["productId"], "available": m["available"]}
+                          for m in sorted(g, key=lambda m: m.get("seq", 0))]}
+
+
+class Resequencer:
+    """Resequencer: буферизует сообщения и выпускает их строго по возрастанию seq."""
+
+    def __init__(self, first: int = 1):
+        self.next, self.buf = first, {}
+
+    def add(self, msg: dict) -> list[dict]:
+        self.buf[msg["seq"]] = msg
+        out = []
+        while self.next in self.buf:
+            out.append(self.buf.pop(self.next))
+            self.next += 1
+        return out
+
+
+def show(title, obj):
+    print(f"--- {title}")
+    print(json.dumps(obj, ensure_ascii=False) if not isinstance(obj, str) else obj)
+
+
+# ---------- часть 5: конвейер из всех паттернов ----------
+
+STOCK = {"P100": 10, "P200": 0, "P300": 7}           # остатки склада для Enricher
+
+
+def normalize_order_xml(xml_text: str) -> dict:
+    """Шаг 1–2: приём XML и приведение к каноническому формату."""
+    r = ET.fromstring(xml_text)
+    return {"orderId": r.findtext("OrderId"), "customerId": int(r.findtext("CustomerId")),
+            "type": r.get("type", "Regular"),
+            "items": [{"productId": i.findtext("ProductId"), "qty": int(i.findtext("Qty")),
+                       "price": float(i.findtext("Price"))} for i in r.iterfind("Items/Item")]}
+
+
+def pipeline(xml_text: str) -> None:
+    order = normalize_order_xml(xml_text)
+    show("1-2 Normalizer -> канонический заказ", order)
+    order["total"] = sum(i["qty"] * i["price"] for i in order["items"])
+    channel = content_based_router(order)
+    if channel == "vip":
+        order["type"] = "VIP"
+    show("3 Content-Based Router", f"сумма {order['total']:.0f} -> канал {channel}")
+    parts = splitter(order)
+    show("4 Splitter", f"{len(parts)} сообщения с orderId={order['orderId']}, size={len(parts)}")
+    enriched = [dict(p, inStock=STOCK.get(p["productId"], 0),
+                     available=STOCK.get(p["productId"], 0) >= p["qty"]) for p in parts]
+    for e in enriched:
+        show("5 Content Enricher", e)
+    agg = Aggregator({order["orderId"]: len(parts)})
+    result = None
+    for e in reversed(enriched):                    # пришли в обратном порядке
+        result = agg.add(e) or result
+    show("6 Aggregator", result)
+    client = {"order": order["orderId"], "status": "CONFIRMED" if result["allAvailable"] else "PARTIAL",
+              "missing": [i["productId"] for i in result["items"] if not i["available"]],
+              "sum": round(order["total"], 2)}
+    show("7 Message Translator -> формат клиента", client)
+    show("8 Recipient List", recipient_list(order))
+
+
+if __name__ == "__main__":
+    print("== 2.1 Content-Based Router")
+    for s in (120_000, 75_000, 30_000, 100_000, 50_000):
+        print(f"  {s:>7} ₽ -> {content_based_router({'total': s})}")
+
+    print("== 2.2 Recipient List")
+    print("  обычный:", recipient_list({"type": "Regular"}))
+    print("  VIP:    ", recipient_list({"type": "VIP", "managerId": "m-17"}))
+
+    print("== 3.1 Message Translator")
+    xml = "<Order><OrderId>ORD-001</OrderId><Customer>Иван Петров</Customer><Total>5000</Total></Order>"
+    show("JSON", translator_xml_to_json(xml))
+
+    print("== 3.2 Content Enricher")
+    show("обогащённый", content_enricher({"orderId": "ORD-001", "customerId": 123, "total": 5000}))
+
+    print("== 3.3 Normalizer")
+    for m in ({"client_name": "Иван", "client_phone": "+79990001122"},
+              {"name": "Иван", "phone": "89990001122"},
+              {"fullName": "Иван", "contact": {"type": "phone", "value": "+79990001122"}}):
+        show(json.dumps(m, ensure_ascii=False), normalizer(m))
+
+    print("== 4.1 Splitter")
+    order = {"orderId": "ORD-001", "items": [{"productId": "P100", "qty": 2},
+                                             {"productId": "P200", "qty": 1},
+                                             {"productId": "P300", "qty": 5}]}
+    parts = splitter(order)
+    for p in parts:
+        show("часть", p)
+
+    print("== 4.2 Aggregator (результаты приходят в другом порядке, один дубль)")
+    stock = {"P100": True, "P200": False, "P300": True}
+    results = [{"orderId": p["orderId"], "seq": p["seq"], "productId": p["productId"],
+                "available": stock[p["productId"]]}
+               for p in parts]
+    agg = Aggregator({"ORD-001": parts[0]["size"]})
+    for r in (results[2], results[0], results[0], results[1]):
+        done = agg.add(r)
+        print(f"  принят {r['productId']} -> {'группа не полна' if done is None else 'готово'}")
+    show("итог", done)
+
+    print("== 4.3 Resequencer")
+    rs = Resequencer()
+    for m in ({"seq": 3, "text": "Третье"}, {"seq": 1, "text": "Первое"},
+              {"seq": 4, "text": "Четвёртое"}, {"seq": 2, "text": "Второе"}):
+        out = rs.add(m)
+        print(f"  пришло seq={m['seq']} -> выпущено {[o['text'] for o in out]}")
+
+    print("== 5 Конвейер")
+    pipeline("""<Order type="Regular"><OrderId>ORD-777</OrderId><CustomerId>123</CustomerId><Items>
+      <Item><ProductId>P100</ProductId><Qty>2</Qty><Price>45000</Price></Item>
+      <Item><ProductId>P200</ProductId><Qty>1</Qty><Price>15000</Price></Item>
+      <Item><ProductId>P300</ProductId><Qty>5</Qty><Price>1200</Price></Item></Items></Order>""")
+```
+
+# 7 Заключение
+
+Рассмотрены восемь паттернов EIP, для каждого нарисована схема и выполнены практические задания. Решения проверены реализацией паттернов на Python: маршрутизатор правильно разносит заказы с учётом граничных сумм, Recipient List добавляет менеджера только для VIP, нормализатор приводит телефоны трёх CRM к единому формату, агрегатор собирает части по orderId и size с защитой от дублей, а Resequencer выпускает сообщения, как только восстановлена последовательность. Комплексный конвейер из всех паттернов обработал заказ от приёма XML до рассылки получателям.

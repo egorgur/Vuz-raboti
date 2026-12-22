@@ -1,0 +1,9 @@
+$ python order_service_rabbit.py
+Заказ 127 отправлен в RabbitMQ (подтверждён брокером)
+Заказ 128 отправлен в RabbitMQ (подтверждён брокером)
+$ rabbitmqctl list_queues name durable messages
+name	durable	messages
+orders	true	2
+$ python delivery_service_rabbit.py
+Получен заказ: 127, Товар: Наушники -> передан в доставку
+Получен заказ: 128, Товар: Веб-камера -> передан в доставку

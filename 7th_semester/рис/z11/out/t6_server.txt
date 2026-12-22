@@ -1,0 +1,7 @@
+[server] ожидаю RPC-запросы в rpc_queue
+[server] len('Hello') = 5  corr_id=7f5f255c
+[server] len('Брокеры сообщений') = 17  corr_id=8ec29398
+[server] len('RPC через RabbitMQ') = 18  corr_id=c41e00a8
+[server] len('Kafka') = 5  corr_id=cc59d43b
+[server] len('RabbitMQ') = 8  corr_id=85d2d7ef
+[server] len('Привет, мир!') = 12  corr_id=35354898

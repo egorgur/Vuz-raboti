@@ -1,0 +1,15 @@
+> POST /api/v1/pokemon HTTP/1.1
+> Host: 127.0.0.1:8002
+> User-Agent: curl/8.9.1
+> Accept: */*
+> Authorization: Bearer ris-demo-token
+> Content-Type: application/json
+> Content-Length: 30
+> 
+< HTTP/1.1 422 Unprocessable Content
+< date: Mon, 21 Dec 2026 12:04:31 GMT
+< server: uvicorn
+< content-length: 331
+< content-type: application/json
+< 
+{"detail":[{"type":"missing","loc":["body","height_m"],"msg":"Field required","input":{"num":"025","name":"Pikachu"}},{"type":"missing","loc":["body","weight_kg"],"msg":"Field required","input":{"num":"025","name":"Pikachu"}},{"type":"missing","loc":["body","types"],"msg":"Field required","input":{"num":"025","name":"Pikachu"}}]}

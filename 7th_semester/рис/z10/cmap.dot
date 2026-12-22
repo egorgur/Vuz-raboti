@@ -1,0 +1,37 @@
+digraph CM {
+ graph [fontname="Liberation Serif", nodesep=0.45, ranksep=0.6, rankdir=TB];
+ node [fontname="Liberation Serif", fontsize=14, shape=box, style="rounded,filled"];
+ edge [fontname="Liberation Serif", fontsize=11, arrowsize=0.7];
+ subgraph cluster_core { label="Core"; fontname="Liberation Serif"; fontsize=15; style="rounded,dashed";
+   learn [label="Обучение\n(курсы, программы,\nзанятия, оценки)", fillcolor="#d9d9d9", penwidth=2];
+   cert [label="Аттестация и дипломы\n(итоговая аттестация,\nвыдача документов)", fillcolor="#d9d9d9", penwidth=2]; }
+ subgraph cluster_sup { label="Supporting"; fontname="Liberation Serif"; fontsize=15; style="rounded,dashed";
+   adm [label="Приём\n(абитуриенты, заявления,\nзачисление)", fillcolor="#efefef"];
+   bill [label="Оплата обучения\n(договоры, счета,\nскидки, долги)", fillcolor="#efefef"];
+   lib [label="Библиотека\n(фонд, выдача,\nэлектронные ресурсы)", fillcolor="#efefef"];
+   sup [label="Поддержка студентов\n(обращения, FAQ)", fillcolor="#efefef"];
+   mkt [label="Маркетинг\n(лиды, кампании)", fillcolor="#efefef"]; }
+ subgraph cluster_gen { label="Generic"; fontname="Liberation Serif"; fontsize=15; style="rounded,dashed";
+   acc [label="Бухгалтерия\n(1С: проводки,\nотчётность)", fillcolor="#ffffff"];
+   iam [label="Идентификация и доступ\n(SSO, учётные записи)", fillcolor="#ffffff"];
+   ntf [label="Уведомления\n(email, SMS, push)", fillcolor="#ffffff"]; }
+ ext_pay [label="Платёжный шлюз\n(банк)", shape=box, style="filled", fillcolor="#f7f7f7"];
+ ext_frdo [label="ФИС ФРДО\n(реестр дипломов)", shape=box, style="filled", fillcolor="#f7f7f7"];
+ ext_gos [label="Суперсервис\n«Поступление в вуз»", shape=box, style="filled", fillcolor="#f7f7f7"];
+
+ mkt -> adm [label="1", fontsize=14];
+ adm -> learn [label="2", fontsize=14];
+ adm -> bill [label="3", fontsize=14];
+ bill -> learn [label="4", fontsize=14];
+ learn -> cert [label="5", fontsize=14, dir=none, penwidth=2];
+ learn -> sup [label="6", fontsize=14];
+ bill -> acc [label="7", fontsize=14];
+ learn -> lib [label="8", fontsize=14];
+ bill -> ext_pay [label="9", fontsize=14, dir=both];
+ cert -> ext_frdo [label="10", fontsize=14];
+ ext_gos -> adm [label="11", fontsize=14];
+ iam -> learn [label="12", fontsize=14, style=dashed];
+ learn -> ntf [label="13", fontsize=14, style=dashed];
+ bill -> ntf [label="14", fontsize=14, style=dashed];
+ adm -> ntf [label="15", fontsize=14, style=dashed];
+}

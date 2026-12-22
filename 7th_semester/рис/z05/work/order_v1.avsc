@@ -1,0 +1,18 @@
+{
+  "type": "record",
+  "name": "Order",
+  "namespace": "ris.z05",
+  "fields": [
+    {"name": "orderId", "type": "string"},
+    {"name": "customer", "type": "string"},
+    {"name": "items", "type": {"type": "array", "items": {
+      "type": "record", "name": "Item", "fields": [
+        {"name": "productId", "type": "string"},
+        {"name": "quantity", "type": "int"},
+        {"name": "price", "type": {"type": "bytes", "logicalType": "decimal", "precision": 12, "scale": 2}}
+      ]}}},
+    {"name": "total", "type": {"type": "bytes", "logicalType": "decimal", "precision": 12, "scale": 2}},
+    {"name": "paid", "type": "boolean"},
+    {"name": "comment", "type": ["null", "string"], "default": null}
+  ]
+}

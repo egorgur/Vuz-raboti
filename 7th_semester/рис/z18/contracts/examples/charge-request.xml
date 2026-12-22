@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:b="http://bank.example/payments/v1">
+  <soap:Header>
+    <wsse:Security soap:mustUnderstand="1" xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd" xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd">
+      <wsu:Timestamp><wsu:Created>2026-12-22T05:38:35.644Z</wsu:Created><wsu:Expires>2026-12-22T05:43:35.644Z</wsu:Expires></wsu:Timestamp>
+      <wsse:UsernameToken>
+        <wsse:Username>food-platform</wsse:Username>
+        <wsse:Password Type="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordDigest">4xTkFiLvYf12UDn0xFakZbH8Mf0=</wsse:Password>
+        <wsse:Nonce>oBfsw4Do/AopPK9TH3h4gA==</wsse:Nonce>
+        <wsu:Created>2026-12-22T05:38:35.644Z</wsu:Created>
+      </wsse:UsernameToken>
+    </wsse:Security>
+  </soap:Header>
+  <soap:Body>
+    <b:ChargeRequest><b:orderId>ord_974f2f4c07d6</b:orderId><b:amount>1100.00</b:amount><b:currency>RUB</b:currency><b:cardToken>tok_TESTCARD0001</b:cardToken><b:idempotencyKey>charge-ord_974f2f4c07d6</b:idempotencyKey><b:description>food order</b:description></b:ChargeRequest>
+  </soap:Body>
+</soap:Envelope>

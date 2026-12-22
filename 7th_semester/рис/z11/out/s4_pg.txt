@@ -1,0 +1,29 @@
+$ python pg_orders_producer.py
+orders.pg <- {'order_id': 1001, 'product': 'Ноутбук', 'quantity': 1}
+orders.pg <- {'order_id': 1002, 'product': 'Мышь', 'quantity': 2}
+orders.pg <- {'order_id': 1003, 'product': 'Монитор', 'quantity': 1}
+orders.pg <- {'order_id': 1002, 'product': 'Мышь', 'quantity': 2}
+$ python pg_sink.py
+orders.pg p1@0: заказ 1003 сохранён
+orders.pg p0@0: заказ 1001 сохранён
+orders.pg p0@1: заказ 1002 сохранён
+orders.pg p0@2: заказ 1002 уже есть, пропущен (дубль)
+
+SELECT order_id, product, quantity FROM orders ORDER BY order_id:
+   (1001, 'Ноутбук', 1)
+   (1002, 'Мышь', 2)
+   (1003, 'Монитор', 1)
+$ python pg_sink.py   # повторный запуск: смещения уже зафиксированы
+
+SELECT order_id, product, quantity FROM orders ORDER BY order_id:
+   (1001, 'Ноутбук', 1)
+   (1002, 'Мышь', 2)
+   (1003, 'Монитор', 1)
+$ psql -d ris -c "SELECT order_id, kafka_partition, kafka_offset FROM orders"
+ order_id | kafka_partition | kafka_offset 
+----------+-----------------+--------------
+     1001 |               0 |            0
+     1002 |               0 |            1
+     1003 |               1 |            0
+(3 rows)
+

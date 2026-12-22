@@ -1,0 +1,229 @@
+                               Задание 1: Настройка окружения
+Установка и настройка
+
+Apache Kafka:
+
+# Установка (используем Docker для простоты)
+docker run -d --name zookeeper -p 2181:2181 zookeeper
+docker run -d --name kafka -p 9092:9092 --link zookeeper -e KAFKA_ZOOKEEPER_CONNE
+CT=zookeeper:2181 -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092 -
+e KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR=1 confluentinc/cp-kafka
+
+# Создание топика
+docker exec kafka kafka-topics --create --topic test --partitions 3 --replication-factor 1 --bootstra
+p-server localhost:9092
+
+RabbitMQ:
+
+# Установка через Docker
+docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:management
+
+# Создание очереди (через веб-интерфейс http://localhost:15672)
+# Логин: guest / guest
+
+
+Цель: Установить Kafka и RabbitMQ локально.
+Решение для Kafka:
+   1. Запуск Zookeeper и Kafka через Docker:
+      docker run -d --name zookeeper -p 2181:2181 zookeeper
+      docker run -d --name kafka -p 9092:9092 \
+       -e KAFKA_ZOOKEEPER_CONNECT=zookeeper:2181 \
+       -e KAFKA_ADVERTISED_LISTENERS=PLAINTEXT://localhost:9092 \
+       confluentinc/cp-kafka
+   2. Проверка работы:
+      docker exec -it kafka bash
+      kafka-topics --list --bootstrap-server localhost:9092
+
+Решение для RabbitMQ:
+   1. Запуск через Docker:
+      docker run -d --name rabbitmq -p 5672:5672 -p 15672:15672 rabbitmq:management
+   2. Открыть веб-интерфейс: http://localhost:15672 (логин: guest/guest).
+
+                        Задание 2: Отправка и получение сообщений
+Цель: Написать продюсер и консьюмер на Python.
+Kafka (Python):
+   1. Установка библиотеки:
+       pip install kafka-python
+   2. Продюсер (python)
+      from kafka import KafkaProducer
+      producer = KafkaProducer(bootstrap_servers='localhost:9092')
+      producer.send('test_topic', b'Hello Kafka!')
+      producer.flush()
+   3. Консьюмер (python)
+
+       from kafka import KafkaConsumer
+       consumer = KafkaConsumer('test_topic', bootstrap_servers='localhost:9092')
+       for msg in consumer:
+          print(msg.value.decode('utf-8'))
+
+RabbitMQ (Python):
+   1. Установка библиотеки:
+      pip install pika
+   2. Продюсер (python)
+
+      import pika
+      connection = pika.BlockingConnection(pika.ConnectionParameters('localhost'))
+      channel = connection.channel()
+      channel.queue_declare(queue='test_queue')
+      channel.basic_publish(exchange='', routing_key='test_queue', body='Hello RabbitMQ!')
+      connection.close()
+   3. Консьюмер (python)
+
+       def callback(ch, method, properties, body):
+         print(body.decode('utf-8'))
+
+       channel.basic_consume(queue='test_queue', on_message_callback=callback, auto_ack=T
+       rue)
+       channel.start_consuming()
+
+
+Отправка и получение сообщений ЕЩЕ ПРИМЕРЫ
+
+Kafka (Python):
+
+from kafka import KafkaProducer, KafkaConsumer
+
+# Producer
+producer = KafkaProducer(bootstrap_servers='localhost:9092')
+producer.send('test', b'Hello Kafka!')
+
+# Consumer
+consumer = KafkaConsumer('test', bootstrap_servers='localhost:9092')
+for msg in consumer:
+   print(msg.value.decode('utf-8'))
+
+RabbitMQ (Python):
+
+import pika
+
+# Producer
+connection = pika.BlockingConnection(pika.ConnectionParameters('localhost'))
+channel = connection.channel()
+channel.queue_declare(queue='test')
+channel.basic_publish(exchange='', routing_key='test', body='Hello RabbitMQ!')
+
+# Consumer
+def callback(ch, method, properties, body):
+  print(body.decode('utf-8'))
+
+channel.basic_consume(queue='test', on_message_callback=callback, auto_ack=True)
+channel.start_consuming()
+
+
+                          Задание 3: Работа с партициями (Kafka)
+Цель: Создать топик с несколькими партициями и отправить сообщения с ключами.
+Решение:
+   1. Создание топика с 3 партициями:
+      docker exec kafka kafka-topics --create --topic multi_part --partitions 3 --replication-fact
+      or 1 --bootstrap-server localhost:9092
+   2. Отправка сообщений с ключами (Python):
+      producer.send('multi_part', key=b'key1', value=b'Message 1')
+      producer.send('multi_part', key=b'key2', value=b'Message 2')
+   3. Проверка распределения по партициям:
+      docker exec kafka kafka-console-consumer --topic multi_part --from-beginning --propert
+      y print.key=true --bootstrap-server localhost:9092
+
+                         Задание 4: Dead Letter Queue (RabbitMQ)
+Цель: Настроить DLQ для обработки неудачных сообщений.
+Решение:
+
+   1. Объявление основной очереди и DLQ (python)
+
+      channel.queue_declare(queue='main_queue', arguments={
+         'x-dead-letter-exchange': '',
+         'x-dead-letter-routing-key': 'dlq'
+      })
+      channel.queue_declare(queue='dlq')
+   2. Отправка "плохого" сообщения(python)
+
+      channel.basic_publish(exchange='', routing_key='main_queue', body='Bad message')
+   3. Обработка ошибок (имитация) (python)
+
+       def callback(ch, method, properties, body):
+         if b'Bad' in body:
+            ch.basic_nack(delivery_tag=method.delivery_tag, requeue=False)
+         else:
+            print(body.decode('utf-8'))
+            ch.basic_ack(delivery_tag=method.delivery_tag)
+                    Задание 5: Обработка потоков (Kafka Streams)
+Цель: Написать приложение для фильтрации сообщений.
+Решение (Java):
+
+   1. Добавление зависимости в pom.xml (xml)
+
+      <dependency>
+        <groupId>org.apache.kafka</groupId>
+        <artifactId>kafka-streams</artifactId>
+        <version>3.1.0</version>
+      </dependency>
+   2. Фильтрация температурных данных (java)
+
+      KStream<String, Double> temps = builder.stream("temperatures");
+      temps.filter((key, temp) -> temp > 30.0).to("high_temps");
+
+                              Задание 6: RPC с RabbitMQ
+Цель: Реализовать удаленный вызов процедур.
+Решение:
+
+   1. Сервер: (python)
+
+      def on_request(ch, method, props, body):
+        response = str(len(body.decode('utf-8')))
+        ch.basic_publish(exchange='', routing_key=props.reply_to,
+                  properties=pika.BasicProperties(correlation_id=props.correlation_id),
+                  body=response)
+        ch.basic_ack(delivery_tag=method.delivery_tag)
+
+      channel.basic_consume(queue='rpc_queue', on_message_callback=on_request)
+   2. Клиент(python)
+
+      result = channel.queue_declare(queue='', exclusive=True)
+      callback_queue = result.method.queue
+
+      channel.basic_publish(exchange='', routing_key='rpc_queue',
+                   properties=pika.BasicProperties(reply_to=callback_queue),
+                   body='Hello')
+                           Задание для самостоятельного решения
+
+   1.   Реализовать отправку логов в Kafka.
+   2.   Создать систему уведомлений на RabbitMQ.
+   3.   Сравнить производительность (например, через kafka-producer-perf-test).
+   4.   Использовать Docker для развѐртывания Kafka и PostgreSQL.
+
+
+
+Продвинутые сценарии
+
+Kafka:
+
+   Обработка данных в реальном времени (Kafka Streams): java
+
+        // Фильтрация сообщений с высокой температурой
+        KStream<String, Double> temps = builder.stream("sensors");
+        temps.filter((key, temp) -> temp > 30.0).to("alerts");
+
+RabbitMQ:
+
+        Dead Letter Queue для обработки ошибок (python)
+
+        channel.queue_declare(queue='failed', arguments={'x-dead-letter-exchange':
+        'retry'})
+                                    Полезные команды
+
+Kafka:
+
+# Просмотр сообщений в топике
+docker exec kafka kafka-console-consumer --topic test --from-beginning --bootstra
+p-server localhost:9092
+
+# Описание топика
+docker exec kafka kafka-topics --describe --topic test --bootstrap-server localhost:9092
+
+RabbitMQ:
+
+# Список очередей
+docker exec rabbitmq rabbitmqctl list_queues
+
+# Мониторинг через CLI
+docker exec rabbitmq rabbitmqctl status
+

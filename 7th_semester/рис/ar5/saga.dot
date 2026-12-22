@@ -1,0 +1,30 @@
+digraph S {
+ graph [fontname="Liberation Serif", nodesep=0.35, ranksep=0.5, rankdir=TB];
+ node [shape=box, style="rounded,filled", fillcolor="#f4f4f4", fontname="Liberation Serif", fontsize=14];
+ edge [fontname="Liberation Serif", fontsize=11];
+ cl [label="Клиент\n(веб / мобильное приложение)"];
+ gw [label="API Gateway / BFF\nRate limit, JWT"];
+ os [label="Order Service\nоркестратор саги\n[Idempotency-Key]"];
+ odb [label="БД заказов\n+ outbox", shape=cylinder, fillcolor="#e6e6e6"];
+ k [label="Kafka\norder.commands, order.events\n+ DLQ (order.*.dlq)", shape=cylinder, fillcolor="#e6e6e6"];
+ pay [label="Payment Service\n[Idempotency по paymentId]"];
+ bank [label="Банк / платёжный шлюз\n(внешний)", fillcolor="#e8e8e8"];
+ inv [label="Inventory Service\n[Idempotency по orderId]"];
+ idb [label="БД склада", shape=cylinder, fillcolor="#e6e6e6"];
+ dl [label="Delivery Service"];
+ carrier [label="Служба доставки\n(внешний API, медленный)", fillcolor="#e8e8e8"];
+ nt [label="Notification Service"];
+ cl -> gw [label="REST POST /orders\nsync"];
+ gw -> os [label="REST sync"];
+ os -> odb [label="заказ + событие\nв одной транзакции"];
+ os -> k [label="async: команды\nReservePayment, ReserveStock,\nCreateShipment"];
+ k -> pay [label="async"]; k -> inv [label="async"]; k -> dl [label="async"];
+ pay -> bank [label="REST (или SOAP)\nsync\nRetry + Circuit Breaker\nIdempotency-Key"];
+ inv -> idb;
+ dl -> carrier [label="REST sync\nRetry, Circuit Breaker,\nтайм-аут 3 с"];
+ pay -> k [label="PaymentDone /\nPaymentFailed", style=dashed];
+ inv -> k [label="StockReserved /\nOutOfStock", style=dashed];
+ dl -> k [label="ShipmentCreated /\nShipmentFailed", style=dashed];
+ k -> os [label="события → шаги саги\nили компенсации", style=dashed];
+ k -> nt [label="Pub/Sub", style=dashed];
+}

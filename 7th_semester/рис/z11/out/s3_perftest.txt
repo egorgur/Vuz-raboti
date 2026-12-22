@@ -1,0 +1,7 @@
+$ kafka-producer-perf-test.sh --topic perf.test --num-records 1000000 --record-size 100 --throughput -1 --command-property acks=1
+1000000 records sent, 269687.162891 records/sec (25.72 MB/sec), 610.22 ms avg latency, 958.00 ms max latency, 694 ms 50th, 922 ms 95th, 940 ms 99th, 952 ms 99.9th.
+$ kafka-producer-perf-test.sh --topic perf.test --num-records 1000000 --record-size 100 --throughput -1 --command-property acks=all
+1000000 records sent, 264620.269913 records/sec (25.24 MB/sec), 251.73 ms avg latency, 508.00 ms max latency, 281 ms 50th, 497 ms 95th, 503 ms 99th, 507 ms 99.9th.
+$ kafka-consumer-perf-test.sh --topic perf.test --messages 2000000
+start.time, end.time, data.consumed.in.MB, MB.sec, data.consumed.in.nMsg, nMsg.sec, rebalance.time.ms, fetch.time.ms, fetch.MB.sec, fetch.nMsg.sec
+2026-12-22 13:06:55:649, 2026-12-22 13:06:59:716, 190.7349, 46.8982, 2000000, 491762.9702, 3318, 749, 254.6527, 2670226.9693

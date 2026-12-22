@@ -1,0 +1,626 @@
+# 1 Постановка задачи
+
+Цель задания: разобраться, как данные переводятся между форматами, применяемыми в интеграциях, и оценить, во что обходится каждый формат по размеру и скорости. Требуется ответить на теоретические вопросы, затем преобразовать заказ из JSON в XML и обратно вручную, через библиотеку xmltodict на Python и через Jackson на Java, разобрать особые случаи (атрибуты, массивы), измерить размеры и время конвертации на 1000 заказах. В третьей части тот же заказ описывается схемами Protobuf и Avro, выполняется сериализация, обратное чтение, эволюция схемы Avro с новым полем discount, и составляется сравнительная таблица форматов.
+
+Среда выполнения: Python 3 (xmltodict, protobuf 7.37 с классами, сгенерированными grpcio-tools, fastavro 1.14), Java 21 с Jackson 2.18 (jackson-databind и jackson-dataformat-xml), процессор Intel Core i3-1125G4. Код проверен запуском, результаты в отчёте взяты из реального вывода программ.
+
+# 2 Классификация форматов данных
+
+Форматы, используемые в интеграциях, и сценарии, где каждый из них предпочтителен, приведены в таблице {t:fmt}.
+
+TABLE fmt: Форматы данных в интеграциях
+WIDTHS: 1.6,1.5,6.9
+| Формат | Вид | Где предпочтителен |
+| JSON | текст | REST API, веб- и мобильные клиенты, конфигурации и логи, обмен с внешними партнёрами: читается человеком, поддерживается любым языком |
+| XML | текст | SOAP и корпоративные шины, электронный документооборот и госсистемы (ФНС, банки), где нужны строгие схемы XSD, пространства имён, подпись XML-DSig и преобразования XSLT |
+| YAML | текст | конфигурации и описания (Kubernetes, CI/CD, OpenAPI), то, что пишет и правит человек; для обмена между сервисами используется редко |
+| CSV | текст | выгрузки табличных данных, импорт в Excel и аналитические системы, обмен большими плоскими таблицами без вложенности |
+| Protobuf | бинарный | внутренние вызовы микросервисов (gRPC), высоконагруженный обмен, мобильные клиенты с медленной сетью: компактен и быстр, схема .proto обязательна |
+| Avro | бинарный | потоки событий и хранилища больших данных (Kafka с Schema Registry, Hadoop): схема хранится рядом с данными, развитая эволюция схем |
+| MessagePack | бинарный | замена JSON без схемы там, где важны размер и скорость: кеши (Redis), внутренние RPC, игры и IoT |
+
+Сериализация – перевод объекта из памяти программы (структуры, классы, словари) в последовательность байтов или текст для передачи или хранения. Десериализация – обратное восстановление объекта. Конвертация формата A в формат B почти всегда выполняется как десериализация из A во внутреннюю модель и сериализация этой модели в B. Именно внутренняя модель определяет, что сохранится: если в ней нет места для атрибута XML или для разницы между 800 и 800.00, эта информация теряется.
+
+# 3 Методы конвертации
+
+Сравнение трёх подходов к конвертации приведено в таблице {t:meth}.
+
+TABLE meth: Подходы к конвертации
+WIDTHS: 2.2,3.9,3.9
+| Подход | Преимущества | Недостатки |
+| Ручное преобразование (построчное чтение и запись, свой обход дерева) | полный контроль над именами, типами и порядком; нет зависимостей; можно обработать нестандартные случаи и большие потоки | много кода и ошибок (экранирование, кодировки, типы), всё нужно тестировать самому; при изменении структуры код переписывается |
+| Библиотеки (Jackson, Gson, JAXB, xmltodict, protobuf-java) | готовые и проверенные парсеры, привязка к классам по аннотациям или схеме, высокая скорость, мало кода | поведение по умолчанию не всегда подходит (см. разделы 7 и 8: xmltodict превращает всё в строки, Jackson по-своему обходит списки), нужны настройки и знание библиотеки |
+| Интеграционные платформы (Apache Camel, Spring Integration, Mule, Apache NiFi) | конвертация встроена в маршрут вместе с транспортом, повторами, мониторингом; готовые компоненты для десятков форматов и протоколов; визуальные редакторы маппинга | тяжёлая инфраструктура, порог входа, избыточно для простой задачи; отладка сложнее, чем у обычного кода |
+
+На практике подходы сочетаются: внутри маршрута Camel или NiFi работает та же библиотека (Jackson, JAXB), а для нестандартных полей пишется небольшой ручной обработчик.
+
+# 4 Потери данных при конвертации
+
+При переходе XML → JSON теряется то, чего нет в модели JSON:
+- различие между атрибутом и элементом: оба становятся ключами, xmltodict помечает атрибуты префиксом @, но потребитель JSON о нём не знает;
+- пространства имён: префиксы либо остаются частью имени ключа, либо отбрасываются, и элементы из разных словарей с одинаковым локальным именем сталкиваются;
+- секции CDATA, комментарии и инструкции обработки: в JSON они превращаются в обычную строку или пропадают;
+- смешанное содержимое (текст вперемешку с элементами, как в XHTML): порядок фрагментов не сохраняется;
+- порядок элементов разных типов и сам факт повтора: один элемент Item становится объектом, два – массивом;
+- типы: в XML всё текст, поэтому без схемы нельзя понять, что 2 – число, true – логическое значение, а индекс 010000 должен остаться строкой;
+- форма записи числа: 800.00 и 800 в JSON равны, а лишние нули теряются, если библиотека читает числа в double.
+
+Protobuf и JSON по-разному обрабатывают отсутствующие поля. В JSON отсутствующий ключ, ключ со значением null и ключ со значением по умолчанию различимы. В proto3 у скалярных полей нет признака присутствия: значение по умолчанию (0, пустая строка, false) просто не записывается в поток, и при чтении нельзя отличить «paid = false» от «поле не передавали». Для полей, где это различие важно, используется модификатор optional (появляется метод HasField) или обёртки google.protobuf.DoubleValue. При преобразовании Protobuf → JSON поля со значениями по умолчанию не выводятся вообще. Это видно в разделе 10: сообщение с paid=false и total=0 занимает 3 байта и превращается в JSON только с orderId.
+
+Бинарный формат при переводе в текст разрастается, когда данные состоят из множества небольших чисел. Пример из раздела 11: 1000 показаний датчика (шестизначные целые). В Avro каждое число занимает 3 байта (varint), всего 3003 байта. В JSON нужно 6 цифр и запятая, итого 7001 байт, рост в 2,3 раза. В XML вида <Value>123456</Value> каждое число занимает 21 байт, итого 21021 байт, рост в 7 раз. Похожая картина у двоичных вложений: base64 добавляет 33 %, а hex-запись удваивает размер.
+
+# 5 Эволюция схем и обратная совместимость
+
+Для перехода между версиями схемы Avro использует разрешение схем (schema resolution). Данные читаются с двумя схемами: схемой писателя, с которой они записаны (хранится в заголовке файла или в Schema Registry по идентификатору), и схемой читателя, которую ожидает программа. Поля сопоставляются по именам. Если у читателя есть новое поле, которого нет у писателя, подставляется значение default. Если у писателя есть поле, которого нет у читателя, оно пропускается. Поэтому новое поле discount добавляется с "default": 0.0. Конвертация старого заказа в новую схему выполняется простым чтением старого файла со схемой v2, что показано в разделе 11.
+
+Обратная совместимость означает, что новая версия потребителя читает данные, записанные старой версией производителя. Прямая совместимость означает обратное: старый потребитель читает новые данные. Правила, которые обеспечивают обе совместимости:
+- новые поля добавлять только необязательными со значением по умолчанию (Avro: default, Protobuf: новый номер поля);
+- не удалять обязательные поля без значения по умолчанию, не менять тип поля несовместимо (int → string), не переиспользовать номера полей Protobuf (для удалённых пишется reserved);
+- переименовывать через aliases в Avro, а в Protobuf имя поля в бинарном потоке вообще не передаётся;
+- проверять совместимость автоматически: Schema Registry в режимах BACKWARD, FORWARD, FULL, утилита buf breaking для Protobuf;
+- для JSON и XML без схем вести версию в сообщении (поле version, разные пространства имён, версия в URL API) и писать «терпимых читателей», игнорирующих незнакомые поля.
+
+# 6 Ручное преобразование JSON ↔ XML
+
+Исходный заказ сохранён в order.json. Правила ручного отображения JSON в XML:
+- корневой элемент <Order>, ключи JSON становятся элементами с заглавной буквы (orderId → <OrderId>), вложенные объекты становятся вложенными элементами;
+- массив items превращается в элемент-обёртку <Items> с повторяющимися <Item>; обёртка нужна, чтобы при одном элементе массив не превратился в объект;
+- логическое значение записывается как true или false (тип xs:boolean), числа записываются с точкой; денежные значения читаются из JSON как Decimal и пишутся с двумя знаками, поэтому 3801.00 не превращается в 3801.0;
+- индекс zip остаётся строкой.
+
+Полученный XML:
+
+```
+<?xml version="1.0" encoding="UTF-8"?>
+<Order>
+  <OrderId>ORD-2026-001</OrderId>
+  <Customer>
+    <Name>Иван Иванов</Name>
+    <Email>ivan@example.com</Email>
+  </Customer>
+  <Items>
+    <Item>
+      <ProductId>P100</ProductId>
+      <Quantity>2</Quantity>
+      <Price>1500.50</Price>
+    </Item>
+    <Item>
+      <ProductId>P200</ProductId>
+      <Quantity>1</Quantity>
+      <Price>800.00</Price>
+    </Item>
+  </Items>
+  <Total>3801.00</Total>
+  <Paid>true</Paid>
+  <Shipping>
+    <Address>ул. Пушкина, д. 10</Address>
+    <City>Москва</City>
+    <Zip>101000</Zip>
+  </Shipping>
+</Order>
+```
+
+Обратное преобразование XML → JSON проходит дерево рекурсивно:
+- для каждого элемента имя переводится обратно в стиль camelCase;
+- элемент с дочерними элементами становится объектом, а обёртка из словаря SINGULAR (Items) становится массивом;
+- текст листового элемента переводится в тип по известному списку полей: quantity в int, price и total в Decimal, paid в bool; остальные поля, в том числе zip, остаются строками.
+
+Без списка типов пришлось бы угадывать тип по виду строки, и индекс 010000 стал бы числом 10000. Код модуля orderconv.py:
+
+```
+"""Конвертация заказа JSON <-> XML: вручную (ElementTree) и через xmltodict."""
+import json
+import re
+from decimal import Decimal
+from xml.etree import ElementTree as ET
+
+import xmltodict
+
+# Типы полей заказа: без них при обратном разборе XML всё станет строками.
+INT_FIELDS = {"quantity"}
+DEC_FIELDS = {"price", "total", "discount"}
+BOOL_FIELDS = {"paid"}
+# Имя элемента для элементов массива: items -> Item
+SINGULAR = {"items": "item"}
+
+
+def tag(key: str) -> str:
+    """orderId -> OrderId (стиль XML-элементов)."""
+    return key[0].upper() + key[1:]
+
+
+def key(tag_: str) -> str:
+    """OrderId -> orderId."""
+    return tag_[0].lower() + tag_[1:]
+
+
+def scalar_to_text(v) -> str:
+    if isinstance(v, bool):  # проверяем до int: bool в Python наследует int
+        return "true" if v else "false"
+    if isinstance(v, Decimal):
+        return f"{v:.2f}"
+    return str(v)
+
+
+def text_to_scalar(k: str, text: str):
+    if k in BOOL_FIELDS:
+        if text not in ("true", "false", "1", "0"):
+            raise ValueError(f"{k}: ожидалось true/false, получено {text!r}")
+        return text in ("true", "1")
+    if k in INT_FIELDS:
+        return int(text)
+    if k in DEC_FIELDS:
+        return Decimal(text)
+    return text
+
+
+# ---------- ручное преобразование ----------
+
+def build(parent: ET.Element, k: str, v) -> None:
+    if k == "_attr":                       # {"_attr": {...}} -> атрибуты элемента
+        for an, av in v.items():
+            parent.set(an, scalar_to_text(av))
+        return
+    if k == "_text":                       # {"_text": ...} -> текст элемента с атрибутами
+        parent.text = scalar_to_text(v)
+        return
+    el = ET.SubElement(parent, tag(k))
+    if isinstance(v, dict):
+        for ck, cv in v.items():
+            build(el, ck, cv)
+    elif isinstance(v, list):              # массив -> обёртка + повторяющиеся элементы
+        for item in v:
+            build(el, SINGULAR.get(k, k + "Item"), item)
+    else:
+        el.text = scalar_to_text(v)
+
+
+def manual_json_to_xml(order: dict) -> str:
+    root = ET.Element("Order")
+    for k, v in order.items():
+        build(root, k, v)
+    ET.indent(root)
+    return '<?xml version="1.0" encoding="UTF-8"?>\n' + ET.tostring(root, encoding="unicode")
+
+
+def parse(el: ET.Element):
+    k = key(el.tag)
+    children = list(el)
+    if not children and not el.attrib:
+        return text_to_scalar(k, el.text or "")
+    if k in SINGULAR:                      # обёртка массива -> list
+        return [parse(c) for c in children]
+    obj = {}
+    if el.attrib:
+        obj["_attr"] = dict(el.attrib)     # типы атрибутов не восстанавливаются: всё строки
+        if not children:
+            obj["_text"] = text_to_scalar(k, el.text or "")
+            return obj
+    for c in children:
+        obj[key(c.tag)] = parse(c)
+    return obj
+
+
+def manual_xml_to_json(xml_text: str) -> dict:
+    root = ET.fromstring(xml_text.encode())
+    return {key(c.tag): parse(c) for c in root}
+
+
+# ---------- xmltodict ----------
+
+def to_xtd(k: str, v):
+    """Подготовка словаря для xmltodict: _attr -> @атрибуты, items -> Items/Item[]."""
+    if isinstance(v, dict):
+        out = {}
+        for ck, cv in v.items():
+            if ck == "_attr":
+                out.update({"@" + an: scalar_to_text(av) for an, av in cv.items()})
+            elif ck == "_text":
+                out["#text"] = scalar_to_text(cv)
+            else:
+                out[tag(ck)] = to_xtd(ck, cv)
+        return out
+    if isinstance(v, list):
+        return {tag(SINGULAR.get(k, k + "Item")): [to_xtd("", i) for i in v]}
+    return scalar_to_text(v)
+
+
+def xtd_json_to_xml(order: dict) -> str:
+    return xmltodict.unparse({"Order": to_xtd("", order)}, pretty=True, indent="  ")
+
+
+def _post(path, k, v):
+    """postprocessor xmltodict: возвращаем имена ключей и типы значений."""
+    if k.startswith("@"):
+        return k, v
+    jk = key(k)
+    if isinstance(v, str):
+        return jk, text_to_scalar(jk, v)
+    return jk, v
+
+
+def xtd_xml_to_json(xml_text: str) -> dict:
+    d = xmltodict.parse(xml_text, postprocessor=_post, force_list=("Item",))
+    order = d["order"]
+
+    def fix(v, k=""):
+        if isinstance(v, dict):
+            if "#text" in v:
+                v["_text"] = text_to_scalar(k, v.pop("#text"))
+            attrs = {a[1:]: v.pop(a) for a in [a for a in v if a.startswith("@")]}
+            for kk in list(v):
+                if kk in SINGULAR:                 # Items: {item: [...]} -> [...]
+                    arr = (v[kk] or {}).get(SINGULAR[kk], [])
+                    if isinstance(arr, dict):      # force_list не срабатывает при postprocessor
+                        arr = [arr]
+                    v[kk] = [fix(i) for i in arr]
+                else:
+                    v[kk] = fix(v[kk], kk)
+            if attrs:
+                v = {"_attr": attrs, **v}
+        return v
+    return fix(dict(order))
+
+
+def load(path: str) -> dict:
+    with open(path, encoding="utf-8") as f:
+        return json.load(f, parse_float=Decimal)
+
+
+def dumps(order: dict, indent=2) -> str:
+    return json.dumps(order, ensure_ascii=False, indent=indent,
+                      default=lambda d: float(d) if isinstance(d, Decimal) else str(d))
+```
+
+Результат ручного преобразования в обе стороны показан на рисунке {f:manual}. Восстановленный объект совпадает с исходным (сравниваются словари с Decimal). При выводе JSON модуль json печатает Decimal как float, поэтому 1500.50 показано как 1500.5; значение числа при этом не меняется.
+
+FIG manual: manual.png | Ручное преобразование JSON → XML → JSON | 14
+
+# 7 Конвертация с помощью xmltodict
+
+Функции xtd_json_to_xml и xtd_xml_to_json из orderconv.py используют xmltodict. Если отдать ему словарь заказа без подготовки, получится XML, в котором каждый элемент массива становится отдельным элементом <items> прямо в <Order>, без обёртки. При обратном разборе все значения становятся строками ("2", "true"), а одна позиция становится объектом, а не списком. Поэтому перед unparse словарь подготавливается (имена с заглавной буквы, items → {"Item": [...]}, _attr → @атрибуты), а при parse используются force_list=("Item",) и postprocessor, который возвращает ключам исходные имена и восстанавливает типы. Результат на рисунке {f:xtd}: XML совпадает с ручным вариантом (кроме записи кодировки в прологе), JSON после обратного преобразования совпадает с исходным.
+
+FIG xtd: xtd.png | Конвертация через xmltodict и поведение библиотеки без доработки | 14
+
+Программа demo.py только вызывает эти функции и печатает результат, поэтому её текст не приводится.
+
+# 8 Конвертация на Java с помощью Jackson
+
+На Java используется Jackson: JsonMapper читает order.json в класс Order, XmlMapper из модуля jackson-dataformat-xml пишет XML. Имена элементов с заглавной буквы задаёт стратегия UPPER_CAMEL_CASE, обёртку <Items> задают аннотации @JacksonXmlElementWrapper и @JacksonXmlProperty. Денежные поля имеют тип BigDecimal, а у JsonMapper включён USE_BIG_DECIMAL_FOR_FLOATS, поэтому 1500.50 проходит через оба формата без изменений. При проверке выяснилось, что в Jackson 2.18 обёртка списка в record-классе ломает чтение XML (ошибка «Could not find creator property with name 'Items'»), поэтому Order сделан обычным классом с полями, а вложенные типы оставлены record.
+
+```
+package ru.sfu.ris.z04;
+
+// импорты: аннотации Jackson, BigDecimal, List, Objects
+
+
+/**
+ * Заказ. BigDecimal сохраняет 1500.50 и 3801.00 без потери нулей и без ошибок double.
+ * Обычный класс, а не record: в Jackson 2.18 обёртка списка (@JacksonXmlElementWrapper)
+ * в конструкторе record конфликтует с переименованием элемента и чтение XML падает.
+ */
+@JsonPropertyOrder({"orderId", "customer", "items", "total", "paid", "shipping"})
+@JacksonXmlRootElement(localName = "Order")
+public class Order {
+    public String orderId;
+    public Customer customer;
+    @JacksonXmlElementWrapper(localName = "Items")      // массив -> <Items><Item>...</Item></Items>
+    @JacksonXmlProperty(localName = "Item")
+    public List<Item> items;
+    public BigDecimal total;
+    public boolean paid;
+    public Shipping shipping;
+
+    public Order() {}
+
+    public Order(String orderId, Customer customer, List<Item> items, BigDecimal total, boolean paid, Shipping shipping) {
+        this.orderId = orderId; this.customer = customer; this.items = items;
+        this.total = total; this.paid = paid; this.shipping = shipping;
+    }
+
+    public record Customer(String name, String email) {}
+
+    public record Item(String productId, int quantity, BigDecimal price) {}
+
+    public record Shipping(String address, String city, String zip) {}
+
+    @Override
+    public boolean equals(Object o) {
+        return o instanceof Order x && Objects.equals(orderId, x.orderId) && Objects.equals(customer, x.customer)
+                && Objects.equals(items, x.items) && Objects.equals(total, x.total) && paid == x.paid
+                && Objects.equals(shipping, x.shipping);
+    }
+
+    @Override
+    public int hashCode() { return Objects.hash(orderId, customer, items, total, paid, shipping); }
+}
+
+package ru.sfu.ris.z04;
+
+// импорты: jackson-databind, jackson-dataformat-xml, java.nio.file, java.util
+
+
+/** JSON -> XML -> JSON для заказа с помощью Jackson (jackson-databind + jackson-dataformat-xml). */
+public class Main {
+
+    static final ObjectMapper JSON = JsonMapper.builder()
+            .enable(DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
+            .enable(SerializationFeature.INDENT_OUTPUT)
+            .build();
+
+    static final XmlMapper XML = XmlMapper.builder()
+            .propertyNamingStrategy(PropertyNamingStrategies.UPPER_CAMEL_CASE) // orderId -> <OrderId>
+            .enable(ToXmlGenerator.Feature.WRITE_XML_DECLARATION)
+            .enable(SerializationFeature.INDENT_OUTPUT)
+            .build();
+
+    public static void main(String[] args) throws Exception {
+        String file = args.length > 0 ? args[0] : "order.json";
+        Order order = JSON.readValue(new File(file), Order.class);
+
+        String xml = XML.writeValueAsString(order);
+        Files.writeString(Path.of("order.xml"), xml, StandardCharsets.UTF_8);
+        System.out.println("=== JSON -> XML (order.xml) ===");
+        System.out.println(xml);
+
+        Order fromXml = XML.readValue(xml, Order.class);
+        String json = JSON.writeValueAsString(fromXml);
+        System.out.println("=== XML -> JSON ===");
+        System.out.println(json);
+        System.out.println("Объект после JSON -> XML -> JSON равен исходному: " + fromXml.equals(order));
+        System.out.printf("Размер: JSON %d байт, XML %d байт%n",
+                Files.size(Path.of(file)), xml.getBytes(StandardCharsets.UTF_8).length);
+
+        benchmark(order);
+    }
+
+    /** 1000 заказов: JSON-текст -> XML-текст и обратно, после прогрева JIT. */
+    static void benchmark(Order sample) throws Exception {
+        List<String> jsons = new ArrayList<>();
+        for (int i = 0; i < 1000; i++) {
+            Order o = new Order(String.format("ORD-2026-%04d", i), sample.customer, sample.items,
+                    sample.total.add(BigDecimal.valueOf(i)), i % 3 != 0, sample.shipping);
+            jsons.add(JSON.writeValueAsString(o));
+        }
+        for (int w = 0; w < 5; w++) round(jsons);           // прогрев
+        long[] t = new long[7];
+        long[] b = new long[7];
+        List<String> xmls = null;
+        for (int r = 0; r < t.length; r++) {
+            long s = System.nanoTime();
+            xmls = toXml(jsons);
+            t[r] = System.nanoTime() - s;
+            s = System.nanoTime();
+            toJson(xmls);
+            b[r] = System.nanoTime() - s;
+        }
+        java.util.Arrays.sort(t);
+        java.util.Arrays.sort(b);
+        System.out.printf("1000 заказов (медиана 7 прогонов): JSON->XML %.1f мс, XML->JSON %.1f мс%n",
+                t[3] / 1e6, b[3] / 1e6);
+    }
+
+    // toXml(), toJson(): цикл по списку строк с XML.writeValueAsString(JSON.readValue(...))
+    // и обратно; round() вызывает их подряд для прогрева
+}
+```
+
+Программа печатает XML, совпадающий по структуре с ручным вариантом (Jackson пишет пролог в одинарных кавычках), затем JSON после обратного преобразования. Окончание вывода показано на рисунке {f:java}. Объект после цикла JSON → XML → JSON равен исходному.
+
+FIG java: java.png | Результат программы на Java с Jackson (окончание вывода) | 10
+
+# 9 Особые случаи, размер и скорость
+
+Атрибутов в JSON нет, поэтому для них нужно соглашение. В orderconv.py ключ "_attr" содержит словарь атрибутов, а ключ "_text" содержит текст элемента, если у элемента есть атрибуты (у xmltodict для этого есть префикс @ и ключ #text, в Jackson – аннотация @JacksonXmlProperty(isAttribute = true)). Пример на рисунке {f:attr}: сумма с валютой и номер строки позиции становятся атрибутами currency и line. При обратном преобразовании значения атрибутов возвращаются строками ("1" вместо 1): это пример потери типа, которую устраняет только схема.
+
+FIG attr: attr.png | Отображение ключа _attr в атрибуты XML и обратно | 14
+
+С массивами JSON при переходе к повторяющимся элементам XML есть два варианта. Первый: повторять элемент прямо в родителе (<Item/><Item/>), так делает xmltodict по умолчанию. Второй: добавлять обёртку <Items>, так сделано в работе. Обёртка однозначно показывает, что это массив, даже если в нём один элемент или ни одного (пустой <Items/>). Без неё при обратном разборе нужен список force_list или схема, иначе одна позиция превратится в объект. Имя элемента внутри обёртки задаётся отдельно (items → Item), его нельзя вывести автоматически.
+
+Размер заказа из задания в UTF-8: JSON с отступами занимает 410 байт, компактный JSON 322 байта, XML с отступами 617 байт, XML без отступов 501 байт. XML больше на 55–90 %, потому что каждое имя пишется дважды (в открывающем и закрывающем теге). Кириллица в обоих форматах занимает 2 байта на символ.
+
+Время конвертации измерено скриптом bench.py на 1000 случайно сгенерированных заказах (2966 позиций, медиана 7 прогонов). Результаты приведены в таблице {t:conv}. Перед замером проверяется, что каждый заказ после конвертации туда и обратно равен исходному. Вывод скрипта показан на рисунке {f:bench}, основная часть кода приведена ниже.
+
+TABLE conv: Время конвертации 1000 заказов, мс
+WIDTHS: 4,3,3
+| Способ | JSON → XML | XML → JSON |
+| Python, вручную (ElementTree) | 72,3 | 54,9 |
+| Python, xmltodict | 134,1 | 109,2 |
+| Java, Jackson (после прогрева JIT) | 22,7 | 32,8 |
+
+xmltodict примерно вдвое медленнее ручного варианта на ElementTree: он работает поверх потокового парсера expat через Python-обработчики и дополнительно вызывает postprocessor на каждый узел. Jackson на Java быстрее в 2–3 раза за счёт JIT-компиляции и потокового парсера.
+
+```
+def measure(fn, data) -> float:
+    """Медиана RUNS прогонов, мс на всю выборку."""
+    res = []
+    for _ in range(RUNS):
+        t = time.perf_counter()
+        for d in data:
+            fn(d)
+        res.append((time.perf_counter() - t) * 1000)
+    return statistics.median(res)
+
+
+# ... заказы генерируются случайно: 1–5 позиций, цены с копейками, индекс из 6 цифр
+
+orders = [make_order(i) for i in range(N)]
+plain = [to_float(o) for o in orders]
+json_texts = [json.dumps(o, ensure_ascii=False) for o in plain]
+xml_texts = [manual_json_to_xml(o) for o in orders]
+loads_dec = lambda s: json.loads(s, parse_float=Decimal)
+
+print(f"Выборка: {N} заказов, {sum(len(o['items']) for o in orders)} позиций, медиана из {RUNS} прогонов\n")
+print("=== Конвертация JSON-текст <-> XML-текст, мс на 1000 заказов ===")
+rows = [
+    ("вручную (ElementTree)", lambda s: manual_json_to_xml(loads_dec(s)),
+     lambda x: json.dumps(manual_xml_to_json(x), ensure_ascii=False, default=float)),
+    ("xmltodict", lambda s: xtd_json_to_xml(loads_dec(s)),
+     lambda x: json.dumps(xtd_xml_to_json(x), ensure_ascii=False, default=float)),
+]
+for name, j2x, x2j in rows:
+    print(f"{name:24} JSON->XML {measure(j2x, json_texts):7.1f}   XML->JSON {measure(x2j, xml_texts):7.1f}")
+    ...
+
+
+def avro_w(o):
+    b = io.BytesIO(); fastavro.schemaless_writer(b, v1, o); return b.getvalue()
+
+
+fmt = {
+    "JSON": (lambda o: json.dumps(o, ensure_ascii=False, separators=(",", ":")).encode(), json.loads, plain),
+    "XML": (lambda o: manual_json_to_xml(o).encode(), lambda b: manual_xml_to_json(b.decode()), orders),
+    "Protobuf": (lambda m: m.SerializeToString(), order_pb2.Order.FromString, pb),
+    "Avro": (avro_w, lambda b: fastavro.schemaless_reader(io.BytesIO(b), v1, v1), plain),
+}
+print(f"{'формат':10} {'всего байт':>10} {'средн. байт':>11} {'сериал., мс':>12} {'десериал., мс':>14}")
+for name, (ser, de, src) in fmt.items():
+    blobs = [ser(o) for o in src]
+    size = sum(map(len, blobs))
+    print(f"{name:10} {size:10} {size / N:11.0f} {measure(ser, src):12.1f} {measure(de, blobs):14.1f}")
+```
+
+FIG bench: bench.png | Результаты замеров на 1000 заказах | 14
+
+# 10 Protobuf
+
+Схема order.proto повторяет структуру заказа. Номера полей 1–15 кодируются одним байтом тега, поэтому основным полям даны младшие номера. Имена полей записаны в стиле proto (order_id, product_id), а JSON-отображение Protobuf автоматически переводит их в orderId и productId, поэтому order.json разбирается без переименований. Поле zip оставлено строкой. Поле discount добавлено с модификатором optional, чтобы показать явное присутствие поля.
+
+```
+syntax = "proto3";
+
+package ris.order;
+
+message Customer {
+  string name = 1;
+  string email = 2;
+}
+
+message Item {
+  string product_id = 1;   // JSON-имя productId
+  int32 quantity = 2;
+  double price = 3;
+}
+
+message Shipping {
+  string address = 1;
+  string city = 2;
+  string zip = 3;          // строка: индекс может начинаться с нуля
+}
+
+message Order {
+  string order_id = 1;
+  Customer customer = 2;
+  repeated Item items = 3;
+  double total = 4;
+  bool paid = 5;
+  Shipping shipping = 6;
+  optional double discount = 7;  // добавлено позже, явное присутствие поля
+}
+```
+
+Классы сгенерированы командой:
+
+```
+python -m grpc_tools.protoc -I. --python_out=. order.proto
+```
+
+Программа binary.py (часть proto) преобразует JSON в Protobuf функцией json_format.Parse, сериализует сообщение в файл order.pb, читает его обратно, печатает текстовое представление (такое же даёт protoc --decode) и преобразует Protobuf обратно в JSON. Результат на рисунке {f:proto}. Двоичный файл занимает 160 байт. Первые байты 0a 0c означают: поле 1 с типом длины (0x0a = 1 << 3 | 2), длина 12, далее строка ORD-2026-001. JSON после цикла совпадает с order.json. В конце показано поведение значений по умолчанию: paid=false и total=0 не попадают в поток и не выводятся в JSON. Поле optional discount отличает «не задано» от нуля: после присваивания 0.0 HasField возвращает True и сообщение увеличивается на 9 байт.
+
+FIG proto: proto.png | Сериализация заказа в Protobuf и обратно | 13
+
+# 11 Avro
+
+Схема order_v1.avsc описывает заказ записями Customer, Item и Shipping. Версия order_v2.avsc отличается одним полем в конце списка fields:
+
+```
+{
+  "type": "record", "name": "Order", "namespace": "ris.order",
+  "fields": [
+    {"name": "orderId", "type": "string"},
+    {"name": "customer", "type": {"type": "record", "name": "Customer", "fields": [
+      {"name": "name", "type": "string"},
+      {"name": "email", "type": "string"}]}},
+    {"name": "items", "type": {"type": "array", "items": {"type": "record", "name": "Item", "fields": [
+      {"name": "productId", "type": "string"},
+      {"name": "quantity", "type": "int"},
+      {"name": "price", "type": "double"}]}}},
+    {"name": "total", "type": "double"},
+    {"name": "paid", "type": "boolean"},
+    {"name": "shipping", "type": {"type": "record", "name": "Shipping", "fields": [
+      {"name": "address", "type": "string"},
+      {"name": "city", "type": "string"},
+      {"name": "zip", "type": "string"}]}}
+  ]
+}
+
+// order_v2.avsc: добавлено поле
+    {"name": "discount", "type": "double", "default": 0.0}
+```
+
+Часть avro программы binary.py записывает заказ в контейнер order_v1.avro (в его заголовок входит полная схема), читает его обратно, затем читает тот же файл со схемой читателя v2. Также она записывает новый заказ со скидкой и читает его старой схемой и пытается прочитать старый файл схемой, где у discount нет значения по умолчанию. Часть программы, относящаяся к Avro:
+
+```
+if part in ("all", "avro"):
+    print("\n=== Avro ===")
+    v1 = fastavro.parse_schema(json.load(open("order_v1.avsc")))
+    v2 = fastavro.parse_schema(json.load(open("order_v2.avsc")))
+    with open("order_v1.avro", "wb") as f:                        # контейнер: схема + данные
+        fastavro.writer(f, v1, [src])
+    buf = io.BytesIO()
+    fastavro.schemaless_writer(buf, v1, src)                      # только данные
+    print("order_v1.avro (со схемой в заголовке):", len(open("order_v1.avro", "rb").read()), "байт")
+    print("тело без схемы:", len(buf.getvalue()), "байт")
+    with open("order_v1.avro", "rb") as f:
+        rec = next(fastavro.reader(f))
+    print("чтение схемой v1 == исходное:", rec == src)
+    with open("order_v1.avro", "rb") as f:                        # старые данные, новая схема
+        rec2 = next(fastavro.reader(f, reader_schema=v2))
+    print("чтение старого файла схемой v2: discount =", rec2["discount"])
+    new = dict(src, discount=150.0)
+    buf2 = io.BytesIO()
+    fastavro.schemaless_writer(buf2, v2, new)
+    buf2.seek(0)
+    old_view = fastavro.schemaless_reader(buf2, v2, v1)           # новые данные, старый читатель
+    print("новые данные (discount=150.0) старым читателем: поле discount есть?", "discount" in old_view)
+    try:
+        bad = {"type": "record", "name": "Order", "namespace": "ris.order",
+               "fields": json.load(open("order_v1.avsc"))["fields"] + [{"name": "discount", "type": "double"}]}
+        with open("order_v1.avro", "rb") as f:
+            next(fastavro.reader(f, reader_schema=fastavro.parse_schema(bad)))
+    except Exception as e:
+        print("поле discount без default: ", type(e).__name__, "-", str(e)[:90])
+```
+
+Результаты на рисунке {f:avro}:
+- старый заказ, прочитанный схемой v2, получил discount = 0.0; это и есть конвертация старого заказа в новую схему без изменения данных;
+- новый заказ старый читатель прочитал без ошибки, поле discount просто пропущено;
+- без default чтение старых данных падает с SchemaResolutionError.
+
+Сами данные заказа без схемы занимают 140 байт: Avro не пишет ни имён, ни номеров полей, только значения по порядку схемы. Контейнерный файл с одной записью занимает 976 байт, почти всё в нём – схема в заголовке. Поэтому в Kafka сообщения пишут без схемы, передавая только её идентификатор из Schema Registry.
+
+FIG avro: avro.png | Сериализация Avro и эволюция схемы | 14
+
+Размеры заказа во всех форматах и пример роста размера при переходе к тексту показаны на рисунке {f:size}.
+
+FIG size: size.png | Размер заказа в разных форматах и рост размера при переходе к тексту | 11
+
+# 12 Сравнительная таблица форматов
+
+Сравнение по критериям задания приведено в таблице {t:cmp}. Размер дан для заказа из задания, время сериализации и десериализации дано для 1000 заказов из bench.py (Python, сериализация из готовых объектов библиотеки: словарей для JSON, XML и Avro, сообщений для Protobuf).
+
+TABLE cmp: Сравнение форматов (время на 1000 заказов)
+WIDTHS: 1.4,1.8,1.5,1.6,1.9,1.9
+| Формат | Размер, байт | Сериализация, мс | Десериализация, мс | Удобство отладки | Сложность конвертации |
+| JSON | 322 (410 с отступами) | 7,6 | 5,7 | высокое: читается глазами, в браузере и curl | низкая; нет дат и десятичных типов |
+| XML | 501 (617 с отступами) | 63,4 | 45,5 | высокое, есть XSD, но текст громоздкий | средняя: атрибуты, пространства имён, массивы, типы |
+| Protobuf | 160 | 0,4 | 0,8 | низкое: нужен .proto и protoc --decode | средняя: генерация кода, значения по умолчанию |
+| Avro | 140 (976 файл со схемой) | 11,3 (9,7 пакетом) | 7,5 (7,3 пакетом) | низкое: без схемы данные не прочитать | средняя: нужна инфраструктура хранения схем |
+
+Скорость Avro в Python ограничена реализацией fastavro, которая на каждое сообщение проходит схему на Python; protobuf 7 использует нативную библиотеку upb, поэтому он быстрее JSON на порядок. В Java соотношение между Avro и Protobuf ближе. По размеру бинарные форматы в 2–3,5 раза меньше текстовых.
+
+Для интеграционного сценария с высокой нагрузкой наиболее эффективен Protobuf: самый быстрый в замерах и вдвое компактнее JSON. Он естественно используется с gRPC между сервисами. Для потоков событий через Kafka и хранилищ данных сопоставимый выбор Avro: сообщения ещё меньше, а эволюция схем через Schema Registry проще. JSON уместен на внешних API, XML – там, где его требует партнёр или стандарт.
+
+# 13 Заключение
+
+Заказ преобразован из JSON в XML и обратно вручную на ElementTree, через xmltodict и через Jackson, и во всех случаях объект после цикла равен исходному благодаря явным правилам для массивов, атрибутов и типов. На 1000 заказах XML оказался вдвое больше JSON и в Python сериализуется в 8 раз медленнее. Protobuf (160 байт) самый быстрый, Avro (140 байт) позволил добавить поле discount без нарушения совместимости.

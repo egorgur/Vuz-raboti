@@ -1,0 +1,242 @@
+# 1 Постановка задачи
+
+Задание 17 посвящено документированию API с помощью Swagger и состоит из трёх частей:
+- выполнить практическую работу с демонстрационным API Petstore в Swagger UI (https://petstore.swagger.io): создать питомца запросом POST /pet и найти его запросом GET /pet/{petId};
+- выполнить три примера из инструкции по документированию API на Python с библиотекой flasgger: базовую документацию, документирование параметров и документирование ответов;
+- спроектировать спецификацию OpenAPI 3.0.3 для сервиса «Библиотека» (книги и авторы), проверить её в Swagger Editor, экспортировать в JSON, поднять mock-сервер и выполнить через Swagger UI запросы GET, POST и DELETE.
+
+Для каждого шага приведены скриншоты и результаты. Примеры на Python запускались локально (Flask 3.1.3, flask-restful, flasgger 0.9.7.1), Swagger UI открывался в браузере Chrome. Файлы третьей части лежат в папке library: library-openapi.yaml, library-openapi.json, mock_server.py, validate_spec.py, mock_curl.sh.
+
+# 2 Работа с API Petstore в Swagger UI
+
+Swagger UI строит страницу документации по спецификации https://petstore.swagger.io/v2/swagger.json (версия Swagger 2.0). Операции сгруппированы по тегам pet, store и user, у каждой указаны метод, путь и краткое описание (рисунок {f:overview}). Значок замка означает, что операция требует авторизации.
+
+FIG overview: fig/pet_overview.png | Swagger UI для API Petstore | 15
+
+Кнопка Authorize открывает окно авторизации (рисунок {f:auth}) с двумя схемами: ключ api_key в заголовке и OAuth2 implicit. Как сказано в инструкции, окно на демонстрационном стенде можно закрыть без ввода данных: операции с питомцами выполняются и без ключа.
+
+FIG auth: fig/pet_auth.png | Окно авторизации Swagger UI | 9
+
+Для создания питомца раскрыта операция POST /pet, нажата кнопка Try it out, и в теле запроса пример заменён: id – уникальное число 2026122201, name – Puppy, категория dogs и тег ris-z17. После нажатия Execute Swagger UI показал сформированную команду curl с телом запроса и адрес запроса (рисунок {f:post}).
+
+FIG post: fig/pet_post.png | Команда curl, сформированная Swagger UI для POST /pet | 15
+
+Сервер вернул код 200 и созданный объект (рисунок {f:postresp}). Swagger UI пометил код 200 как Undocumented: в спецификации Petstore для POST /pet описан только ответ 405 Invalid input, а успешный ответ не задокументирован. Это пример расхождения документации и реального поведения API, которое Swagger UI делает видимым.
+
+FIG postresp: fig/pet_post_resp.png | Ответ сервера на POST /pet | 15
+
+Затем раскрыта операция GET /pet/{petId}, введён id 2026122201 и выполнен запрос. В ответе получен тот же питомец с именем Puppy (рисунок {f:get}), то есть запись действительно создана на сервере.
+
+FIG get: fig/pet_get.png | Получение созданного питомца запросом GET /pet/{petId} | 15
+
+В инструкции ответ показан в формате XML. В текущей версии Swagger UI по умолчанию выбран JSON, поэтому для проверки в списке Response content type выбран application/xml, и запрос выполнен повторно: сервер вернул тот же объект в XML (рисунок {f:xml}). Формат выбирается заголовком Accept, что видно в команде curl.
+
+FIG xml: fig/pet_get_xml.png | Ответ GET /pet/{petId} в формате XML | 15
+
+Для негативной проверки запрошен несуществующий id 2026122299: сервер вернул код 404 и тело с сообщением Pet not found (рисунок {f:nf}). После проверки созданный питомец удалён запросом DELETE /pet/2026122201, повторный GET вернул 404.
+
+FIG nf: fig/pet_404.png | Ответ на запрос несуществующего питомца | 15
+
+Результаты работы с Petstore сведены в таблицу {t:pet}.
+
+TABLE pet: Запросы к API Petstore
+WIDTHS: 3.4,4,1.2,3.4
+| Операция | Данные | Код | Результат |
+| POST /pet | id 2026122201, name Puppy | 200 | питомец создан, ответ совпадает с телом запроса |
+| GET /pet/{petId}, JSON | id 2026122201 | 200 | возвращён Puppy |
+| GET /pet/{petId}, XML | id 2026122201 | 200 | тот же объект в XML |
+| GET /pet/{petId} | id 2026122299 | 404 | Pet not found |
+| DELETE /pet/{petId} | id 2026122201 | 200 | тестовая запись удалена |
+
+# 3 Пример 1: базовая документация API
+
+В первом примере ресурс HelloWorld возвращает приветствие, а flasgger подключается одной строкой Swagger(app). Код примера взят из инструкции без изменений, кроме номера порта: примеры запускались одновременно на портах 5001–5005.
+
+```
+class HelloWorld(Resource):
+    def get(self):
+        """Returns a simple hello message."""
+        return {'message': 'Hello, World!'}
+
+api.add_resource(HelloWorld, '/')
+```
+
+Сам API работает: запрос GET / возвращает {"message": "Hello, World!"}. Однако страница /apidocs показывает сообщение No operations defined in spec! (рисунок {f:ex1}).
+
+FIG ex1: fig/ex1_empty.png | Swagger UI для примера 1 из инструкции | 15
+
+Причина в том, как flasgger собирает спецификацию: метод попадает в неё, только если в docstring после строки из трёх дефисов есть YAML-описание. В примере 1 docstring состоит из одной строки, поэтому спецификация содержит пустой раздел paths. Чтобы метод появился в документации, docstring дополнен описанием ответа:
+
+```
+"""Returns a simple hello message.
+---
+responses:
+  200:
+    description: Приветствие.
+    schema:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Hello, World!
+"""
+```
+
+После исправления операция GET / появилась в Swagger UI. Запрос, выполненный через Try it out и Execute, вернул код 200 и ожидаемое тело (рисунок {f:ex1f}).
+
+FIG ex1f: fig/ex1_fixed.png | Выполнение GET / в исправленном примере 1 | 15
+
+# 4 Пример 2: документирование параметров
+
+Во втором примере ресурс GreetUser принимает обязательный параметр name в строке запроса, а параметр описан в docstring разделом parameters:
+
+```
+parameters:
+  - name: name
+    in: query
+    type: string
+    required: true
+    description: The name of the user to greet.
+```
+
+Swagger UI показал параметр с отметкой required и полем ввода. После ввода имени Иван и нажатия Execute запрос дошёл до сервера (в журнале Flask: GET /greet?name=Иван 200), но блок ответа в Swagger UI не появился (рисунок {f:ex2}).
+
+FIG ex2: fig/ex2_param.png | Пример 2 из инструкции: после Execute ответ не отображается | 15
+
+Проверка спецификации валидатором Swagger 2.0 объяснила причину: у операции нет раздела responses, а в Swagger 2.0 он обязателен ('responses' is a required property). Без описания ответов Swagger UI не выводит ответ сервера. В исправленной версии добавлены описания ответов 200 и 400, и сервер возвращает 400, если параметр name не передан:
+
+```
+responses:
+  200:
+    description: Приветствие пользователя.
+    schema:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Hello, Иван!
+  400:
+    description: Не передан параметр name.
+```
+
+После исправления Swagger UI показал команду curl с закодированным параметром, адрес запроса, код 200 и тело {"message": "Hello, Иван!"} (рисунок {f:ex2f}). Запрос без параметра name вернул код 400.
+
+FIG ex2f: fig/ex2_fixed.png | Выполнение GET /greet в исправленном примере 2 | 15
+
+# 5 Пример 3: документирование ответов
+
+В третьем примере ресурс Books возвращает список книг, а в docstring описан формат ответа: массив объектов со строковыми полями title и author. Этот пример из инструкции работает без изменений. Запрос GET /books вернул код 200 и список из двух книг (рисунок {f:ex3}).
+
+FIG ex3: fig/ex3_exec.png | Выполнение GET /books в примере 3 | 15
+
+Ниже ответа сервера Swagger UI выводит задокументированный ответ 200 A list of books. На вкладке Model видна схема ответа из docstring: массив объектов с полями author и title типа string (рисунок {f:ex3m}). Фактический ответ сервера соответствует этой схеме.
+
+FIG ex3m: fig/ex3_model.png | Схема ответа GET /books на вкладке Model | 15
+
+# 6 Проверка спецификаций
+
+Спецификации, которые flasgger сгенерировал для примеров, проверены валидатором Swagger 2.0 из пакета openapi-spec-validator (скрипт check_specs.py). Результат показан на рисунке {f:specs} и сведён в таблицу {t:specs}.
+
+FIG specs: fig/specs.png | Проверка спецификаций примеров валидатором | 16
+
+TABLE specs: Результаты выполнения примеров
+WIDTHS: 2.5,2.9,2.3,4.3
+| Пример | Операций | Валидатор | Результат в Swagger UI |
+| 1 из инструкции | 0 | валидна | No operations defined in spec! |
+| 1 исправленный | 1 | валидна | GET / выполняется, ответ 200 |
+| 2 из инструкции | 1 | ошибка: нет responses | параметр отображается, ответ после Execute не выводится |
+| 2 исправленный | 1 | валидна | GET /greet выполняется, ответы 200 и 400 описаны |
+| 3 из инструкции | 1 | валидна | GET /books выполняется, схема ответа видна на вкладке Model |
+
+Спецификация примера 1 формально валидна, но пуста. Поэтому валидатор не заменяет просмотр документации: он проверяет структуру, но не полноту описания API.
+
+# 7 Спецификация API «Библиотека»
+
+Спецификация написана вручную в файле library-openapi.yaml по требованиям задания: OpenAPI 3.0.3, info с названием Library API, описанием и версией 1.0.0, сервер http://localhost:3000/api. Операции сгруппированы тегами books и authors. Состав операций и описанных кодов ответов приведён в таблице {t:ops}.
+
+TABLE ops: Операции API «Библиотека»
+WIDTHS: 1.8,2.6,4,3.6
+| Метод | Путь | Назначение | Коды ответов |
+| GET | /books | список книг, фильтр genre, пагинация limit и offset | 200, 400, 500 |
+| POST | /books | добавить книгу | 201 (с заголовком Location), 400, 500 |
+| GET | /books/{id} | получить книгу по ID | 200, 400, 404, 500 |
+| PUT | /books/{id} | полностью обновить книгу | 200, 400, 404, 500 |
+| DELETE | /books/{id} | удалить книгу | 204, 400, 404, 500 |
+| GET | /authors | список авторов с пагинацией | 200, 400, 500 |
+| POST | /authors | добавить автора | 201, 400, 500 |
+
+У каждой операции есть summary, description и operationId. POST и PUT принимают requestBody с примером. Повторяющиеся элементы вынесены в components и подключаются через $ref:
+- parameters: BookId (путь, integer ≥ 1), Limit (1–100, по умолчанию 20), Offset (≥ 0);
+- schemas: BookInput (title и author обязательны, genre, publishedYear 0–2100 и isbn необязательны), Book = id + BookInput через allOf, AuthorInput (firstName и lastName обязательны, nationality необязательно), Author = id + AuthorInput, Error (code и message);
+- responses: BadRequest (400), NotFound (404) и ServerError (500) со схемой Error и примером.
+
+Разделение Book и BookInput нужно потому, что id назначает сервер: в теле POST и PUT его нет, а в ответах он обязателен и помечен readOnly. Успешный DELETE описан кодом 204 No Content, так как тело ответа пустое. Схемы в том виде, как их показывает Swagger UI, приведены на рисунке {f:libmodels}.
+
+FIG libmodels: fig/lib_models.png | Схемы components.schemas в Swagger UI | 12
+
+# 8 Проверка в Swagger Editor и экспорт в JSON
+
+Спецификация загружена в Swagger Editor (editor.swagger.io): слева текст YAML, справа построенная документация (рисунок {f:libeditor}). Редактор не показал ни одной ошибки, документация построена полностью, все 7 операций видны в разделах books и authors.
+
+FIG libeditor: fig/lib_editor.png | Спецификация Library API в Swagger Editor | 16
+
+JSON-версия library-openapi.json получена преобразованием YAML в JSON, так же как это делает пункт меню File → Convert and Save as JSON. Обе версии дополнительно проверены валидатором openapi-spec-validator (скрипт validate_spec.py, рисунок {f:libval}): обе валидны и совпадают по содержанию.
+
+FIG libval: fig/lib_validate.png | Проверка YAML и JSON версий спецификации | 15
+
+Ответы на вопросы задания по документации:
+- данные книги с ID = 5 получают запросом GET http://localhost:3000/api/books/5;
+- при успешном создании книги возвращается код 201 Created, тело с созданной книгой (уже с id) и заголовок Location с её адресом;
+- тело запроса POST /books – JSON-объект по схеме BookInput: обязательные поля title и author (непустые строки), необязательные genre, publishedYear (целое 0–2100) и isbn; поле id не передаётся. Пример: {"title": "Пикник на обочине", "author": "Аркадий и Борис Стругацкие", "genre": "Science Fiction", "publishedYear": 1972}.
+
+# 9 Mock-сервер и тестирование через Swagger UI
+
+Для выполнения запросов нужен сервер, отвечающий по спецификации. Вместо Prism использован mock-сервер mock_server.py, написанный по тому же принципу. Он читает library-openapi.yaml и строит маршруты по разделу paths. Параметры и тело запроса проверяются по схемам из спецификации, при ошибке возвращается 400 со схемой Error. При успешной проверке сервер отдаёт пример первого успешного ответа из спецификации. Заголовок Prefer: code=404 выбирает пример другого кода, как в Prism. Сервер запускается командой python mock_server.py library-openapi.yaml 3000 и слушает адрес из servers.
+
+Swagger UI открыт локально со спецификацией с mock-сервера (рисунок {f:libui}). Запросы выполнялись в Google Chrome кнопками Try it out и Execute. Нажатия и ввод параметров выполнял скрипт на странице, а Chrome работал в безголовом режиме.
+
+FIG libui: fig/lib_overview.png | Swagger UI для Library API | 14
+
+GET /books с параметрами genre = Fantasy и limit = 2 (рисунок {f:libget}): Swagger UI сформировал запрос http://localhost:3000/api/books?genre=Fantasy&limit=2, сервер вернул 200 и массив из двух книг по схеме Book.
+
+FIG libget: fig/lib_get.png | Выполнение GET /books с параметрами genre и limit | 13
+
+POST /books с телом из примера спецификации (рисунок {f:libpost}): получен ответ 201, созданная книга с id = 3 и заголовок location: /api/books/3.
+
+FIG libpost: fig/lib_post.png | Выполнение POST /books | 13
+
+POST /books без обязательного поля title (рисунок {f:libpostbad}): mock-сервер проверил тело по схеме BookInput и вернул 400 с сообщением body: 'title' is a required property в формате Error.
+
+FIG libpostbad: fig/lib_postbad.png | POST /books без обязательного поля title | 13
+
+DELETE /books/1 (рисунок {f:libdel}): получен ответ 204 с пустым телом, как описано в спецификации.
+
+FIG libdel: fig/lib_delete.png | Выполнение DELETE /books/{id} | 13
+
+Если ввести limit = 500, Swagger UI сам проверяет значение по схеме параметра (maximum: 100), подсвечивает поле красным и не отправляет запрос (рисунок {f:libbad}). Ограничения в спецификации работают уже на стороне клиента.
+
+FIG libbad: fig/lib_bad.png | Проверка параметра limit в Swagger UI | 13
+
+Остальные случаи проверены командами curl (скрипт mock_curl.sh, рисунок {f:libcurl}): limit = 500 и id = abc отклоняются с кодом 400, Prefer: code=404 возвращает пример ответа NotFound, POST /authors возвращает 201.
+
+FIG libcurl: fig/lib_curl.png | Проверка mock-сервера командами curl | 16
+
+Сравнение ответов со спецификацией приведено в таблице {t:cmp}.
+
+TABLE cmp: Сравнение ответов mock-сервера со спецификацией
+WIDTHS: 4,2.3,2,3.7
+| Запрос | Ожидается | Получено | Соответствие схеме |
+| GET /books?genre=Fantasy&limit=2 | 200 | 200 | массив Book |
+| POST /books, полное тело | 201 + Location | 201 + Location | Book с id |
+| POST /books без title | 400 | 400 | Error |
+| DELETE /books/1 | 204 | 204 | пустое тело |
+| GET /books?limit=500 | 400 | 400 | Error |
+| GET /books/abc | 400 | 400 | Error |
+| GET /books/99, Prefer: code=404 | 404 | 404 | Error |
+| POST /authors | 201 | 201 | Author с id |
+
+Все ответы совпали со спецификацией. Ограничение статического mock видно на POST из curl: книга «Солярис» отправлена, а в ответе пример «Пикник на обочине». Mock не хранит данные и всегда возвращает пример из спецификации. Поэтому он проверяет контракт (коды, схемы, валидацию), но не логику сервиса.
+
+# 10 Заключение
+
+В Swagger UI для API Petstore создан питомец Puppy запросом POST /pet и найден запросом GET /pet/{petId} в форматах JSON и XML, проверен ответ 404 для несуществующего id, после чего тестовая запись удалена. Swagger UI показал расхождение документации Petstore с поведением сервера: успешный ответ POST /pet помечен как Undocumented. Три примера flasgger выполнены локально. Пример 3 работает в исходном виде. Пример 1 не попадает в документацию без YAML-блока в docstring, а в примере 2 нет обязательного раздела responses, и Swagger UI не выводит ответ. Оба примера исправлены, и все пять спецификаций проходят проверку валидатором Swagger 2.0. Для сервиса «Библиотека» спроектирована валидная спецификация OpenAPI 3.0.3 из 7 операций с общими схемами и ответами через $ref, проверенная в Swagger Editor и экспортированная в JSON, а запросы GET, POST и DELETE через Swagger UI к mock-серверу вернули коды и данные, совпадающие с описанными в спецификации.

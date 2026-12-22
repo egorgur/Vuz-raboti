@@ -1,0 +1,207 @@
+# 1 Постановка задачи
+
+Требуется составить таблицу топ-100 фильмов сайта Кинопоиск с полями: оригинальное название, год выпуска, страна (-ы), рейтинг Кинопоиска в баллах и место в рейтинге Кинопоиска. В задании приведён образец решения на Python с библиотеками requests, BeautifulSoup и pandas, результат сохраняется в файл Excel.
+
+# 2 Анализ образца решения
+
+Образец в текущем виде не работает, и причин несколько:
+- адрес списка top_100_by_image больше не существует, актуальный рейтинг находится по адресу /lists/movies/top250/, по 50 фильмов на страницу;
+- объект soup создаётся из переменной response до того, как она определена;
+- цикл перебирает элементы с классом lister-item-content, а такой класс есть в разметке IMDb, а не Кинопоиска; найденный перед этим список movies перезаписывается и не используется;
+- имена классов selection-film-item-meta__* относятся к старой вёрстке, сейчас классы имеют вид styles_mainTitle__I90iH, где хэш-суффикс меняется при каждой сборке сайта;
+- в DataFrame передаётся неопределённая переменная top100, а ключи словарей не совпадают с table_header;
+- запрос requests без браузера получает ответ 302 с перенаправлением на страницу входа Яндекса sso.passport.yandex.ru, которая работает только через JavaScript. HTML списка на этот запрос не приходит.
+
+Решение изменено соответственно:
+- HTML страниц ?page=1 и ?page=2 получен в браузере, где страница открывается обычным образом, и сохранён в каталог html/. Обходить защиту сайта не потребовалось;
+- элементы списка ищутся по стабильному атрибуту data-test-id="movie-list-item";
+- поля внутри элемента ищутся по началу имени класса (селектор [class*="styles_mainTitle__"]), поэтому парсер не зависит от хэш-суффикса;
+- у отечественных фильмов нет оригинального названия на другом языке, в этом случае в поле записывается основное название;
+- год извлекается регулярным выражением из строки вида «, 1994, 2 ч 22 мин», страна – из строки «США • драма Режиссёр: ...» до символа «•».
+
+# 3 Программа
+
+Код парсера:
+
+```
+import re
+import sys
+from pathlib import Path
+
+import pandas as pd
+from bs4 import BeautifulSoup
+
+HERE = Path(__file__).parent
+COLUMNS = ["Место в рейтинге Кинопоиска", "Название", "Оригинальное название", "Год выпуска",
+           "Страна (-ы)", "Рейтинг Кинопоиска"]
+
+
+def by_prefix(node, prefix):
+    """Первый элемент, у которого есть класс с заданным началом: хэш-суффикс (__nfMVF) меняется при сборке сайта."""
+    return node.select_one(f'[class*="{prefix}"]')
+
+
+def text(node, prefix):
+    el = by_prefix(node, prefix)
+    return el.get_text(" ", strip=True) if el else None
+
+
+def parse_item(item):
+    title = text(item, "styles_mainTitle__")
+    original = text(item, "desktop-list-main-info_secondaryTitle__")
+    secondary = text(item, "desktop-list-main-info_secondaryText__")        # ", 1994, 2 ч 22 мин"
+    year = int(re.search(r"\b(19|20)\d{2}\b", secondary).group())
+    meta = text(item, "desktop-list-main-info_truncatedText__")             # "США • драма Режиссёр: ..."
+    countries = meta.split("•")[0].strip()
+    rating = float(text(item, "styles_kinopoiskValue__"))
+    return {
+        "Место в рейтинге Кинопоиска": int(text(item, "styles_position__")),
+        "Название": title,
+        "Оригинальное название": original or title,                         # у отечественных фильмов его нет
+        "Год выпуска": year,
+        "Страна (-ы)": countries,
+        "Рейтинг Кинопоиска": rating,
+    }
+
+
+def parse_page(path):
+    soup = BeautifulSoup(path.read_text(encoding="utf-8"), "html.parser")
+    return [parse_item(i) for i in soup.select('[data-test-id="movie-list-item"]')]
+
+
+def main():
+    movies = []
+    for page in (1, 2):
+        movies += parse_page(HERE / "html" / f"top250_page{page}.html")
+    df = pd.DataFrame(movies, columns=COLUMNS).sort_values("Место в рейтинге Кинопоиска").head(100)
+    assert len(df) == 100 and list(df["Место в рейтинге Кинопоиска"]) == list(range(1, 101))
+    df.to_excel(HERE / "top100_films.xlsx", index=False)
+    df.to_csv(HERE / "top100_films.csv", index=False)
+    pd.set_option("display.width", 200, "display.max_colwidth", 30, "display.unicode.east_asian_width", False)
+    show = df.drop(columns=["Название"]).rename(columns={"Место в рейтинге Кинопоиска": "Место",
+                                                         "Рейтинг Кинопоиска": "Рейтинг"})
+    print(show.head(int(sys.argv[1]) if len(sys.argv) > 1 else 10).to_string(index=False))
+    print(f"... всего {len(df)} фильмов, сохранено в top100_films.xlsx")
+
+
+if __name__ == "__main__":
+    main()
+```
+
+Результат запуска показан на рисунке {f:run}. Программа проверяет, что получено ровно 100 фильмов с местами от 1 до 100, и сохраняет их в top100_films.xlsx и top100_films.csv. Пропусков в данных нет: рейтинги лежат в диапазоне от 7,4 до 8,2, годы выпуска – от 1939 до 2026.
+
+FIG run: run.png | Запуск парсера: первые 12 строк таблицы | 16
+
+На странице списка Кинопоиск показывает только первую страну производства фильма. Например, для трилогии «Властелин колец» указана Новая Зеландия без США. Для полного перечня стран пришлось бы загрузить страницу каждого из 100 фильмов. В таблице приведена страна в том виде, в каком она дана в рейтинге.
+
+# 4 Результат
+
+Таблица топ-100 приведена в таблице {t:top}. Данные получены 21 декабря 2026 года. Из 100 фильмов 59 произведены в США, 14 в СССР, 8 в Великобритании, по 4 во Франции и России.
+
+TABLE top: Топ-100 фильмов Кинопоиска
+WIDTHS: 1.4,4.6,1.4,2.6,1.6
+| Место | Оригинальное название | Год | Страна | Рейтинг |
+| 1 | The Shawshank Redemption | 1994 | США | 8.2 |
+| 2 | Interstellar | 2014 | США | 8.2 |
+| 3 | The Green Mile | 1999 | США | 8.2 |
+| 4 | The Lord of the Rings: The Return of the King | 2003 | Новая Зеландия | 8.1 |
+| 5 | Intouchables | 2011 | Франция | 8.1 |
+| 6 | The Gentlemen | 2019 | США | 8.1 |
+| 7 | Fight Club | 1999 | США | 8.0 |
+| 8 | Forrest Gump | 1994 | США | 8.0 |
+| 9 | The Lord of the Rings: The Two Towers | 2002 | Новая Зеландия | 8.0 |
+| 10 | Shutter Island | 2009 | США | 8.0 |
+| 11 | The Lord of the Rings: The Fellowship of the Ring | 2001 | Новая Зеландия | 8.0 |
+| 12 | Terminator 2: Judgment Day | 1991 | США | 8.0 |
+| 13 | Gone with the Wind | 1939 | США | 7.9 |
+| 14 | Pulp Fiction | 1994 | США | 7.9 |
+| 15 | Inception | 2010 | США | 7.9 |
+| 16 | Sen to Chihiro no kamikakushi | 2001 | Япония | 7.9 |
+| 17 | The Dark Knight | 2008 | США | 7.8 |
+| 18 | Schindler's List | 1993 | США | 7.8 |
+| 19 | Gladiator | 2000 | США | 7.8 |
+| 20 | Девчата | 1961 | СССР | 7.8 |
+| 21 | I Swear | 2025 | Великобритания | 7.8 |
+| 22 | Shrek | 2001 | США | 7.8 |
+| 23 | Операция «Ы» и другие приключения Шурика | 1965 | СССР | 7.7 |
+| 24 | Брат | 1997 | Россия | 7.7 |
+| 25 | Собачье сердце | 1988 | СССР | 7.7 |
+| 26 | The Godfather | 1972 | США | 7.7 |
+| 27 | The Wolf of Wall Street | 2013 | США | 7.7 |
+| 28 | Green Book | 2018 | США | 7.7 |
+| 29 | Back to the Future | 1985 | США | 7.7 |
+| 30 | Coco | 2017 | США | 7.7 |
+| 31 | Harry Potter and the Sorcerer's Stone | 2001 | Великобритания | 7.7 |
+| 32 | The Matrix | 1999 | США | 7.7 |
+| 33 | Project Hail Mary | 2026 | США | 7.7 |
+| 34 | Брат 2 | 2000 | Россия | 7.7 |
+| 35 | Snatch | 2000 | Великобритания | 7.7 |
+| 36 | Pirates of the Caribbean: The Curse of the Black Pearl | 2003 | США | 7.7 |
+| 37 | Бриллиантовая рука | 1968 | СССР | 7.7 |
+| 38 | Troy | 2004 | США | 7.7 |
+| 39 | The Lincoln Lawyer | 2011 | США | 7.7 |
+| 40 | The Prestige | 2006 | Великобритания | 7.6 |
+| 41 | Titanic | 1997 | США | 7.6 |
+| 42 | The Departed | 2006 | США | 7.6 |
+| 43 | The Fifth Element | 1997 | Франция | 7.6 |
+| 44 | Catch Me If You Can | 2002 | США | 7.6 |
+| 45 | Léon | 1994 | Франция | 7.6 |
+| 46 | Lock, Stock and Two Smoking Barrels | 1998 | Великобритания | 7.6 |
+| 47 | Django Unchained | 2012 | США | 7.6 |
+| 48 | Se7en | 1995 | США | 7.6 |
+| 49 | Avatar | 2009 | США | 7.6 |
+| 50 | В августе 44-го | 2001 | Россия | 7.5 |
+| 51 | Whiplash | 2013 | США | 7.5 |
+| 52 | Inglourious Basterds | 2009 | Германия | 7.5 |
+| 53 | Деревья на асфальте | 1984 | СССР | 7.5 |
+| 54 | Кавказская пленница, или Новые приключения Шурика | 1966 | СССР | 7.5 |
+| 55 | Knives Out | 2019 | США | 7.5 |
+| 56 | Иди и смотри | 1985 | СССР | 7.5 |
+| 57 | One Flew Over the Cuckoo's Nest | 1975 | США | 7.5 |
+| 58 | Приключения Шерлока Холмса и доктора Ватсона: Собака Баскервилей | 1981 | СССР | 7.5 |
+| 59 | Harry Potter and the Prisoner of Azkaban | 2004 | Великобритания | 7.5 |
+| 60 | Shrek 2 | 2004 | США | 7.5 |
+| 61 | ...А зори здесь тихие | 1972 | СССР | 7.5 |
+| 62 | Hachi: A Dog's Tale | 2008 | США | 7.5 |
+| 63 | Klaus | 2019 | Испания | 7.5 |
+| 64 | Home Alone | 1990 | США | 7.5 |
+| 65 | Knockin' on Heaven's Door | 1997 | Германия | 7.5 |
+| 66 | Apocalypto | 2006 | США | 7.5 |
+| 67 | The Hateful Eight | 2015 | США | 7.5 |
+| 68 | Million Dollar Baby | 2004 | США | 7.5 |
+| 69 | Il bisbetico domato | 1980 | Италия | 7.5 |
+| 70 | The Silence of the Lambs | 1990 | США | 7.5 |
+| 71 | 12 стульев | 1971 | СССР | 7.5 |
+| 72 | The Devil's Advocate | 1997 | США | 7.5 |
+| 73 | Pelé: Birth of a Legend | 2015 | США | 7.5 |
+| 74 | Война | 2002 | Россия | 7.4 |
+| 75 | Kill Bill: The Whole Bloody Affair | 2004 | США | 7.4 |
+| 76 | The Truman Show | 1998 | США | 7.4 |
+| 77 | 12 Angry Men | 1956 | США | 7.4 |
+| 78 | Шерлок Холмс и доктор Ватсон: Знакомство | 1979 | СССР | 7.4 |
+| 79 | Hacksaw Ridge | 2016 | США | 7.4 |
+| 80 | Requiem for a Dream | 2000 | США | 7.4 |
+| 81 | Only the Brave | 2017 | США | 7.4 |
+| 82 | Heat | 1995 | США | 7.4 |
+| 83 | Летят журавли | 1957 | СССР | 7.4 |
+| 84 | Кин-дза-дза! | 1986 | СССР | 7.4 |
+| 85 | Avengers: Infinity War | 2018 | США | 7.4 |
+| 86 | Harry Potter and the Chamber of Secrets | 2002 | Великобритания | 7.4 |
+| 87 | Star Wars: Episode III - Revenge of the Sith | 2005 | США | 7.4 |
+| 88 | En man som heter Ove | 2015 | Швеция | 7.4 |
+| 89 | Interstate 60 | 2001 | Канада | 7.4 |
+| 90 | Холодное лето пятьдесят третьего... | 1987 | СССР | 7.4 |
+| 91 | Les Choristes | 2004 | Франция | 7.4 |
+| 92 | A Beautiful Mind | 2001 | США | 7.4 |
+| 93 | Avengers: Endgame | 2019 | США | 7.4 |
+| 94 | Harry Potter and the Deathly Hallows - Part 2 | 2011 | Великобритания | 7.4 |
+| 95 | Law Abiding Citizen | 2009 | США | 7.4 |
+| 96 | Kill Bill: Vol. 1 | 2003 | США | 7.4 |
+| 97 | The Revenant | 2015 | США | 7.4 |
+| 98 | Lucky Number Slevin | 2005 | США | 7.4 |
+| 99 | Spider-Man | 2002 | США | 7.4 |
+| 100 | La migliore offerta | 2012 | Италия | 7.4 |
+
+# 5 Заключение
+
+Образец решения исправлен: обновлены адрес списка и селекторы, устранены обращения к неопределённым переменным, а поиск полей по началу имени класса сделал парсер устойчивым к смене хэш-суффиксов при пересборке сайта. Таблица топ-100 фильмов Кинопоиска с оригинальным названием, годом, страной, рейтингом и местом сохранена в top100_films.xlsx. Ограничение: страницы рейтинга без браузера не загружаются из-за перенаправления на вход Яндекса, а в списке указана только первая страна фильма.

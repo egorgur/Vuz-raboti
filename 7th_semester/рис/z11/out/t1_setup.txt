@@ -1,0 +1,18 @@
+$ kafka-topics.sh --version
+4.4.0
+$ kafka-topics.sh --create --topic test_topic --partitions 3 --replication-factor 1
+WARNING: Due to limitations in metric names, topics with a period ('.') or underscore ('_') could collide. To avoid issues it is best to use either, but not both.
+Created topic test_topic.
+$ kafka-topics.sh --describe --topic test_topic
+Topic: test_topic  TopicId: wySawi13Qma86ZoPJIPDtQ  PartitionCount: 3  ReplicationFactor: 1  Configs: min.insync.replicas=1,segment.bytes=1073741824
+  Topic: test_topic  Partition: 0  Leader: 1  Replicas: 1  Isr: 1  Elr:   LastKnownElr: 
+  Topic: test_topic  Partition: 1  Leader: 1  Replicas: 1  Isr: 1  Elr:   LastKnownElr: 
+  Topic: test_topic  Partition: 2  Leader: 1  Replicas: 1  Isr: 1  Elr:   LastKnownElr: 
+$ rabbitmq-diagnostics server_version
+4.1.8
+$ rabbitmq-plugins list --enabled
+[E*] rabbitmq_management 4.1.8
+$ rabbitmq-diagnostics listeners
+Interface: 127.0.0.1, port: 15672, protocol: http, purpose: HTTP API
+Interface: 127.0.0.1, port: 25672, protocol: clustering, purpose: inter-node and CLI tool communication
+Interface: 127.0.0.1, port: 5672, protocol: amqp, purpose: AMQP 0-9-1 and AMQP 1.0

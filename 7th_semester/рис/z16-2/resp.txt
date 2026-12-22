@@ -1,0 +1,33 @@
+GET GET список пользователей, страница 1  ->  200 OK
+{
+  "page": 1,
+  "per_page": 6,
+  "total": 12,
+  "total_pages": 2,
+  "data": [
+    {
+      "id": 1,
+      "email": "george.bluth@reqres.in",
+      "first_name": "George",
+      "last_name": "Bluth",
+      "avatar": "https://reqres.in/img/faces/1-image.jpg"
+    },
+    {
+      "id": 2,
+      "email": "janet.weaver@reqres.in",
+      "first_name": "Janet",
+      "last_name": "Weaver",
+      "avatar": "https://reqres.in/img/faces/2-image.jpg"
+    },
+    "… ещё 4 записей"
+  ]
+}
+
+POST POST создать пользователя  ->  201 Created
+{
+  "name": "Иван Петров",
+  "job": "тестировщик",
+  "id": "607",
+  "createdAt": "2026-12-22T05:19:52.683Z"
+}
+

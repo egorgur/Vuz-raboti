@@ -1,0 +1,3 @@
+[grpc-server] слушаю 127.0.0.1:50051
+[grpc-server] SayHello(name='World')
+[grpc-server] SayHello(name='Иван')

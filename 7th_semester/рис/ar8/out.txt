@@ -1,0 +1,14 @@
+ Место                             Оригинальное название  Год выпуска    Страна (-ы)  Рейтинг
+     1                          The Shawshank Redemption         1994            США      8.2
+     2                                      Interstellar         2014            США      8.2
+     3                                    The Green Mile         1999            США      8.2
+     4     The Lord of the Rings: The Return of the King         2003 Новая Зеландия      8.1
+     5                                      Intouchables         2011        Франция      8.1
+     6                                     The Gentlemen         2019            США      8.1
+     7                                        Fight Club         1999            США      8.0
+     8                                      Forrest Gump         1994            США      8.0
+     9             The Lord of the Rings: The Two Towers         2002 Новая Зеландия      8.0
+    10                                    Shutter Island         2009            США      8.0
+    11 The Lord of the Rings: The Fellowship of the Ring         2001 Новая Зеландия      8.0
+    12                        Terminator 2: Judgment Day         1991            США      8.0
+... всего 100 фильмов, сохранено в top100_films.xlsx

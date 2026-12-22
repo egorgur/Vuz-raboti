@@ -1,0 +1,25 @@
+[A] подписан на pokedex.events, партиции [0, 1, 2]
+[A] событие pokemon.created: 152 Chikorita (partition 2, offset 4)
+[A] событие pokemon.created: 155 Cyndaquil (partition 0, offset 2)
+[A] событие pokemon.created: 158 Totodile (partition 2, offset 5)
+[A] история (3):
+    1. 18:26:26 pokemon.created 152 Chikorita
+    2. 18:26:34 pokemon.created 155 Cyndaquil
+    3. 18:26:34 pokemon.created 158 Totodile
+[A] последняя запись из сервиса:
+    num: 158
+    name: Totodile
+    img_url: None
+    height_m: 0.61
+    weight_kg: 9.5
+    candy: None
+    candy_count: None
+    egg: None
+    spawn_chance: 0.0
+    avg_spawns: 0.0
+    spawn_time: None
+    types: ['Water']
+    weaknesses: ['Electric', 'Grass']
+    id: 154
+    prev_evolution: []
+    next_evolution: []

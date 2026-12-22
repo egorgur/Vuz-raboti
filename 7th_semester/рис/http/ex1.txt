@@ -1,0 +1,14 @@
+> GET /api/v1/pokemon/count HTTP/1.1
+> Host: 127.0.0.1:8002
+> User-Agent: curl/8.9.1
+> Authorization: Bearer ris-demo-token
+> Accept: application/json
+> 
+< HTTP/1.1 200 OK
+< date: Mon, 21 Dec 2026 12:04:31 GMT
+< server: uvicorn
+< content-length: 13
+< content-type: application/json
+< 
+{"count":152}
+

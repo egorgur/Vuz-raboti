@@ -1,0 +1,186 @@
+                          Что такое Swagger UI?
+      Swagger Ui — это часть системы Swagger, которая предоставляет набор
+инструментов для проектирования, создания и документирования RESTful
+API. Swagger UI специально разработан для документирования API. Он
+генерирует удобный интерактивный интерфейс документации на основе
+спецификации OpenAPI (ранее известной как Swagger).
+      Особенности Swagger UI
+1.    Интерактивный интерфейс для изучения API, а также для тестирования
+API.
+2.    Понятная и легкая для чтения документация.
+3.    Встроенная поддержка различных методов аутентификации по API.
+4.    Автоматическая генерация SDK для API-клиента.
+5.    Интеграция с различными языками программирования, а также с
+фреймворками.
+                         Использование Swagger UI
+      Swagger UI — это универсальный инструмент, который можно
+использовать для различных задач, связанных с разработкой и
+документированием API. Вот несколько распространённых вариантов
+использования Swagger UI:
+     Документация API: Swagger UI в основном используется для создания
+интерактивной и удобной для пользователя документации для ваших RESTful
+API. Он позволяет разработчикам, тестировщикам и потребителям понять
+конечные точки, параметры, структуры запросов и ответов, а также методы
+аутентификации API
+     Тестирование API: Swagger UI предоставляет интерактивный
+интерфейс для тестирования API. Пользователи могут отправлять реальные
+запросы API и видеть ответы непосредственно в интерфейсе Swagger UI. Это
+полезно как для разработки API, так и для обеспечения качества.
+     Интеграция с API-шлюзами: Swagger UI можно использовать в
+сочетании с API-шлюзами и инструментами управления. Предоставляя
+хорошо документированный API через Swagger UI, API-шлюзы могут
+применять политики, ограничения скорости и меры безопасности, при этом
+разработчики по-прежнему имеют легкий доступ к документации.
+
+              Примеры пользовательского интерфейса Swagger
+
+Прежде чем мы начнём, убедитесь, что в вашей системе установлен
+Python. Нам также понадобятся пакеты Flask и flask-restful, которые можно
+установить с помощью pip:
+pip install flask
+pip install uvicorn
+pip install flasgger
+
+Чтобы запустить код, выполните приведенную ниже команду
+
+                                     1
+python main.py (python file name)
+
+
+                    Пример 1: Базовая документация API
+
+В этом примере мы создадим простой API и сгенерируем документацию с
+помощью Swagger UI.
+Python3
+ from flask import Flask
+ from flask_restful import Resource, Api
+ from flasgger import Swagger
+
+ app = Flask(__name__)
+ api = Api(app)
+ swagger = Swagger(app)
+
+
+ class HelloWorld(Resource):
+    def get(self):
+      """Returns a simple hello message."""
+      return {'message': 'Hello, World!'}
+
+
+ api.add_resource(HelloWorld, '/')
+
+ if __name__ == '__main__':
+    app.run(debug=True)
+Запустите скрипт и откройте Swagger UI по
+адресу http://localhost:5000/apidocs для изучения документации по API.
+Результат:
+{'message': 'Hello, World!'}
+
+
+               Пример 2: Документирование параметров API
+
+В этом примере мы создадим API с параметрами запроса и задокументируем
+их с помощью Swagger.
+Python3
+ from flask import Flask, request
+ from flask_restful import Resource, Api
+ from flasgger import Swagger
+
+                                           2
+ app = Flask(__name__)
+ api = Api(app)
+ swagger = Swagger(app)
+
+
+ class GreetUser(Resource):
+    def get(self):
+      """
+      Greet a user with their name.
+
+     ---
+     parameters:
+       - name: name
+         in: query
+         type: string
+         required: true
+         description: The name of the user to greet.
+     """
+     name = request.args.get('name')
+     return {'message': f'Hello, {name}!'}
+
+
+ api.add_resource(GreetUser, '/greet')
+
+ if __name__ == '__main__':
+    app.run(debug=True)
+Запустите скрипт и откройте Swagger UI по
+адресу http://localhost:5000/apidocs для тестирования API с параметрами
+запроса.
+Вывод:
+
+
+
+
+                                         Вывод
+
+
+
+
+                                           3
+                    Пример 3: Документирование ответов API
+
+В этом примере мы создадим API, который возвращает список книг, и
+задокументируем формат ответа.
+Python3
+ from flask import Flask
+ from flask_restful import Resource, Api
+ from flasgger import Swagger
+
+ app = Flask(__name__)
+ api = Api(app)
+ swagger = Swagger(app)
+
+
+ class Books(Resource):
+    def get(self):
+      """
+      Get a list of books.
+
+      ---
+      responses:
+        200:
+          description: A list of books.
+          schema:
+           type: array
+           items:
+             type: object
+             properties:
+               title:
+                 type: string
+               author:
+                 type: string
+      """
+      books = [
+          {'title': 'Book 1', 'author': 'Author 1'},
+          {'title': 'Book 2', 'author': 'Author 2'},
+      ]
+      return books
+
+
+ api.add_resource(Books, '/books')
+
+
+                                               4
+ if __name__ == '__main__':
+    app.run(debug=True)
+Запустите скрипт и откройте пользовательский интерфейс Swagger по
+адресу http://localhost:5000/apidocs, чтобы изучить документацию API со
+схемой ответа. и протестировать API, используя любой удобный для вас
+запрос и параметр.
+Вывод
+
+
+
+
+                                      5
+

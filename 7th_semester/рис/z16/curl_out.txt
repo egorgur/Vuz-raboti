@@ -1,0 +1,16 @@
+1.1 Позитивные GET /books
+  page=1&limit=10       200  total=12, 1869 Война и мир, 1878 Анна Каренина, 1899 Воскресение …
+  author=Толстой        200  total=3, 1869 Война и мир, 1878 Анна Каренина, 1899 Воскресение …
+  sort=year&order=desc  200  total=12, 1904 Вишнёвый сад, 1899 Воскресение, 1878 Анна Каренина …
+1.2 Негативные GET /books
+  page=-1&limit=1000    400  page: целое число ≥ 1; limit: целое число от 1 до 100
+  sort=invalid_field    400  sort: одно из ['author', 'id', 'title', 'year']
+  author='OR 1=1--      200  total=0, 
+2.1 Позитивные POST /books
+  минимальные данные    201  id=13, Война и мир, 1869, genre=None
+  все поля              201  id=14, Преступление и наказание, 1866, genre=Роман
+2.2 Негативные POST /books
+  нет title             400  title: Field required
+  isbn=invalid-isbn     400  isbn: String should match pattern '^[0-9-]+$'
+  year=1000             400  year: Input should be greater than or equal to 1450
+  XSS в title           400  title: Value error, символы < и > недопустимы

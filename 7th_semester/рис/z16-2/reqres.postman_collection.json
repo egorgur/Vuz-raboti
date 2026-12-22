@@ -1,0 +1,307 @@
+{
+  "info": {
+    "_postman_id": "19a86836-cc95-5ac2-a9d7-0f64e36c9dfa",
+    "name": "РИС 16-2 reqres.in",
+    "description": "Тестирование https://reqres.in/api/users: страница 1 и страница 2, запросы GET и POST.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "event": [
+    {
+      "listen": "test",
+      "script": {
+        "type": "text/javascript",
+        "exec": [
+          "pm.test(\"Время ответа меньше 3 с\", () => pm.expect(pm.response.responseTime).to.be.below(3000));",
+          "pm.test(\"Ответ в формате JSON\", () => pm.expect(pm.response.headers.get(\"Content-Type\")).to.match(/^application\\/json/));"
+        ]
+      }
+    }
+  ],
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "https://reqres.in/api"
+    }
+  ],
+  "item": [
+    {
+      "name": "1 Главная страница /api/users",
+      "item": [
+        {
+          "name": "GET список пользователей, страница 1",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Код 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Номер страницы = 1\", () => pm.expect(body.page).to.eql(1));",
+                  "pm.test(\"На странице per_page записей\", () => pm.expect(body.data.length).to.eql(body.per_page));",
+                  "pm.test(\"total_pages = ceil(total / per_page)\", () => pm.expect(body.total_pages).to.eql(Math.ceil(body.total / body.per_page)));",
+                  "pm.test(\"id пользователей 1..6\", () => pm.expect(body.data.map(u => u.id)).to.eql([...Array(body.per_page).keys()].map(i => i + 1)));",
+                  "pm.test(\"У каждого пользователя все поля и корректный email\", () => body.data.forEach(u => {",
+                  "    pm.expect(u).to.have.all.keys(\"id\", \"email\", \"first_name\", \"last_name\", \"avatar\");",
+                  "    pm.expect(u.email).to.match(/^[^@\\s]+@[^@\\s]+\\.[a-z]+$/);",
+                  "    pm.expect(u.avatar).to.match(/^https:\\/\\//);",
+                  "}));",
+                  "pm.collectionVariables.set(\"firstUserPage1\", body.data[0].first_name);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "POST создать пользователя",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const sent = JSON.parse(pm.request.body.raw);",
+                  "pm.test(\"Код 201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Сервер вернул отправленные name и job\", () => {",
+                  "    pm.expect(body.name).to.eql(sent.name);",
+                  "    pm.expect(body.job).to.eql(sent.job);",
+                  "});",
+                  "pm.test(\"Присвоен id\", () => pm.expect(body.id).to.match(/^\\d+$/));",
+                  "pm.test(\"createdAt – текущее время ISO 8601\", () => {",
+                  "    pm.expect(body.createdAt).to.match(/^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$/);",
+                  "    pm.expect(Math.abs(Date.now() - Date.parse(body.createdAt))).to.be.below(5 * 60 * 1000);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": []
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Иван Петров\",\n  \"job\": \"тестировщик\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "2 Вторая страница /api/users?page=2",
+      "item": [
+        {
+          "name": "GET список пользователей, страница 2",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Код 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Номер страницы = 2\", () => pm.expect(body.page).to.eql(2));",
+                  "pm.test(\"На странице per_page записей\", () => pm.expect(body.data.length).to.eql(body.per_page));",
+                  "pm.test(\"total_pages = ceil(total / per_page)\", () => pm.expect(body.total_pages).to.eql(Math.ceil(body.total / body.per_page)));",
+                  "pm.test(\"id пользователей 7..12\", () => pm.expect(body.data.map(u => u.id)).to.eql([...Array(body.per_page).keys()].map(i => i + 7)));",
+                  "pm.test(\"У каждого пользователя все поля и корректный email\", () => body.data.forEach(u => {",
+                  "    pm.expect(u).to.have.all.keys(\"id\", \"email\", \"first_name\", \"last_name\", \"avatar\");",
+                  "    pm.expect(u.email).to.match(/^[^@\\s]+@[^@\\s]+\\.[a-z]+$/);",
+                  "    pm.expect(u.avatar).to.match(/^https:\\/\\//);",
+                  "}));",
+                  "pm.collectionVariables.set(\"firstUserPage2\", body.data[0].first_name);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/users?page=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "name": "POST создать пользователя (запрос к ?page=2)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "const sent = JSON.parse(pm.request.body.raw);",
+                  "pm.test(\"Код 201 Created\", () => pm.response.to.have.status(201));",
+                  "pm.test(\"Сервер вернул отправленные name и job\", () => {",
+                  "    pm.expect(body.name).to.eql(sent.name);",
+                  "    pm.expect(body.job).to.eql(sent.job);",
+                  "});",
+                  "pm.test(\"Присвоен id\", () => pm.expect(body.id).to.match(/^\\d+$/));",
+                  "pm.test(\"createdAt – текущее время ISO 8601\", () => {",
+                  "    pm.expect(body.createdAt).to.match(/^\\d{4}-\\d\\d-\\d\\dT\\d\\d:\\d\\d:\\d\\d\\.\\d{3}Z$/);",
+                  "    pm.expect(Math.abs(Date.now() - Date.parse(body.createdAt))).to.be.below(5 * 60 * 1000);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/users?page=2",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                }
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Анна Смирнова\",\n  \"job\": \"аналитик\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "3 Негативные проверки",
+      "item": [
+        {
+          "name": "GET несуществующий пользователь 23",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Код 404 для несуществующего пользователя\", () => pm.response.to.have.status(404));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/users/23",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users",
+                "23"
+              ],
+              "query": []
+            }
+          }
+        },
+        {
+          "name": "GET страница 3 за пределами данных",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const body = pm.response.json();",
+                  "pm.test(\"Код 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Страница за пределами данных пуста\", () => pm.expect(body.data).to.be.an(\"array\").that.is.empty);"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "header": [],
+            "description": "",
+            "url": {
+              "raw": "{{baseUrl}}/users?page=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "3"
+                }
+              ]
+            }
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,477 @@
+# 1 Постановка задачи
+
+Цель задания: систематизировать знания о формате XML, его синтаксисе, схемах XSD, способах разбора (DOM, SAX, StAX) и преобразованиях XSLT. Работа состоит из двух частей. В первой нужно ответить на теоретические вопросы. Во второй нужно для заказов компании «ТехноСервис» разработать XSD-схему в пространстве имён http://example.com/order, подготовить валидный и невалидный документы, написать программу проверки заказа и XSLT-преобразование заказа в текстовый отчёт.
+
+Практическая часть выполнена на Python 3 с библиотекой lxml (обёртка над libxml2 и libxslt). Она поддерживает XSD 1.0, XPath 1.0 и XSLT 1.0.
+
+# 2 Синтаксис и структура XML
+
+Правильно построенный (well-formed) документ должен удовлетворять следующим требованиям:
+- пролог <?xml version="1.0" encoding="UTF-8"?> в первой строке; формально он необязателен, но без него парсер предполагает UTF-8 или UTF-16, поэтому кодировку лучше указывать явно;
+- ровно один корневой элемент, внутри которого находятся все остальные;
+- у каждого открывающего тега есть закрывающий (или используется пустой тег вида <appt/>), а элементы вложены без пересечений;
+- имена чувствительны к регистру: <Order> нельзя закрыть тегом </order>;
+- значения атрибутов заключены в кавычки, атрибут с одним именем встречается в элементе не более одного раза;
+- символы < и & внутри текста экранированы.
+
+Элемент может содержать текст, вложенные элементы и атрибуты, его можно повторять и упорядочивать. Атрибут хранит одно простое значение без структуры, порядок атрибутов не значим. Атрибуты удобны для метаданных и идентификаторов, которые описывают сам элемент: версии формата, единицы измерения, кода валюты, ключа (version="1.0", currency="RUB"). Вложенные элементы нужны для самих данных, для значений, которые могут повторяться или со временем получить внутреннюю структуру, и для длинного текста. Например, адрес лучше хранить элементом: позже в нём появятся улица, дом и индекс.
+
+Пространство имён (namespace) связывает имена элементов с URI и устраняет конфликты, когда в одном документе встречаются словари разных систем. Префикс объявляется атрибутом xmlns:префикс, пространство по умолчанию объявляется атрибутом xmlns. В примере ниже элемент Price из словаря склада и элемент Price из словаря финансов различаются, хотя локальное имя одинаковое:
+
+```
+<order xmlns:inv="http://inventory" xmlns:fin="http://finance">
+  <inv:Item>
+    <inv:Sku>P1000001</inv:Sku>
+    <inv:Price>1500.50</inv:Price>   <!-- цена по прайсу склада -->
+  </inv:Item>
+  <fin:Payment>
+    <fin:Price currency="RUB">3801.00</fin:Price>  <!-- оплачено -->
+  </fin:Payment>
+</order>
+```
+
+Для специальных символов в XML есть пять предопределённых сущностей, их применение показано в таблице {t:esc}. Внутри текста обязательно экранировать < и &. Кавычки экранируют внутри значения атрибута, если оно заключено в такие же кавычки. Большой фрагмент без разбора можно поместить в секцию <![CDATA[ ... ]]>.
+
+TABLE esc: Экранирование специальных символов
+WIDTHS: 2,3,5
+| Символ | Сущность | Пример |
+| < | &lt; | <Cond>a &lt; b</Cond> |
+| > | &gt; | <Cond>b &gt; a</Cond> |
+| & | &amp; | <Customer>Tom &amp; Jerry</Customer> |
+| " | &quot; | <Note text="размер 5&quot;"/> |
+| ' | &apos; | <Note text='it&apos;s ok'/> |
+
+# 3 Методы обработки XML
+
+Сравнение DOM и SAX приведено в таблице {t:dom}.
+
+TABLE dom: Сравнение DOM и SAX
+WIDTHS: 2.4,3.8,3.8
+| Критерий | DOM | SAX |
+| Принцип работы | весь документ читается и строится дерево узлов в памяти, по дереву можно ходить в любую сторону | парсер читает поток и вызывает обработчики событий: начало элемента, текст, конец элемента; дерево не строится |
+| Память | пропорциональна размеру документа, обычно в несколько раз больше файла | постоянная и небольшая, зависит от глубины вложенности, а не от размера |
+| Скорость | медленнее на больших файлах из-за построения дерева, зато повторный доступ к данным быстрый | быстрее на больших файлах, один проход |
+| Изменение документа | можно менять, добавлять и удалять узлы и сохранять результат | только чтение, назад вернуться нельзя |
+| Применимость | конфигурации, небольшие сообщения, XPath, XSLT, редактирование | большие выгрузки и логи, потоковый импорт, поиск отдельных записей |
+
+StAX (Streaming API for XML, javax.xml.stream в Java) тоже потоковый, но работает по модели вытягивания (pull): программа сама вызывает next() и получает очередное событие, а не ждёт обратных вызовов, как в SAX (push). Отсюда берётся удобство, похожее на DOM: код читается сверху вниз, можно пропустить ненужное поддерево, остановиться в любой момент, читать несколько документов одновременно. Есть и XMLStreamWriter для потоковой записи. Память при этом остаётся малой, как у SAX. Похожий приём в Python даёт lxml.etree.iterparse с очисткой уже обработанных элементов.
+
+DOM я бы выбрал для разбора небольшого SOAP-ответа или файла настроек, где нужно несколько раз обращаться к разным узлам и применить XPath или XSLT. SAX подходит для импорта выгрузки каталога на 2 ГБ, когда нужно только посчитать товары или переложить записи в базу. StAX удобен для потокового чтения большого файла заказов, когда каждый <Order> нужно целиком собрать в объект, обработать и выбросить, а также для генерации большого XML без хранения его в памяти.
+
+# 4 XPath и XSLT
+
+XPath – язык выражений для адресации узлов XML-документа: пути по осям (дочерние, потомки, родитель, атрибуты), предикаты в квадратных скобках и функции (count, sum, contains и др.). XPath используют XSLT, XSD (в identity constraints), XQuery и библиотеки разбора. Поскольку заказ находится в пространстве имён http://example.com/order, в выражениях используется префикс o, привязанный к этому URI. Выражения для заказа и результат их выполнения на файле valid.xml:
+- все позиции: //o:Item или /o:Order/o:Items/o:Item, найдено 2 элемента (P1000001 и P2000002);
+- позиции, у которых количество больше 1: //o:Item[o:Quantity > 1], найден 1 элемент (P1000001).
+
+Без пространства имён те же выражения выглядят как //Item и //Item[Quantity > 1].
+
+XSLT – язык преобразования XML-документов, сам записанный в XML. Таблица стилей состоит из шаблонов (xsl:template), которые срабатывают на узлы, выбранные XPath, и формируют результат: другой XML, HTML или обычный текст. XSLT применяют для отображения данных в браузере, для преобразования сообщений между форматами партнёров в интеграционных шинах (паттерн Message Translator), для генерации отчётов и документов.
+
+Простое преобразование заказа в HTML (файл order2html.xsl):
+
+```
+<xsl:stylesheet version="1.0"
+    xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+    xmlns:o="http://example.com/order" exclude-result-prefixes="o">
+  <xsl:output method="html" encoding="UTF-8" indent="yes"/>
+  <xsl:template match="/o:Order">
+    <html><body>
+      <h1>Заказ <xsl:value-of select="o:OrderId"/></h1>
+      <p>Клиент: <xsl:value-of select="o:Customer"/>, дата <xsl:value-of select="o:Date"/></p>
+      <table border="1">
+        <tr><th>Товар</th><th>Кол-во</th><th>Цена</th></tr>
+        <xsl:for-each select="o:Items/o:Item">
+          <tr><td><xsl:value-of select="o:ProductId"/></td>
+              <td><xsl:value-of select="o:Quantity"/></td>
+              <td><xsl:value-of select="o:Price"/></td></tr>
+        </xsl:for-each>
+      </table>
+    </body></html>
+  </xsl:template>
+</xsl:stylesheet>
+```
+
+Результат применения к valid.xml, открытый в браузере, показан на рисунке {f:html}.
+
+FIG html: html.png | HTML-страница, полученная XSLT-преобразованием заказа | 10
+
+# 5 XSD
+
+Преимущества XSD перед DTD:
+- схема сама записана в XML, её можно разбирать и генерировать обычными инструментами;
+- есть встроенные типы данных (числа, даты, логические значения), DTD знает только текст;
+- можно ограничивать значения фасетами: длина, диапазон, шаблон, перечисление, число знаков;
+- поддерживаются пространства имён;
+- можно создавать собственные именованные типы, наследовать и расширять их;
+- точно задаётся число повторений (minOccurs, maxOccurs), а не только ?, *, +;
+- есть ключи и ссылки (key, keyref, unique) по XPath;
+- по схеме генерируются классы (JAXB, xsdata), её используют WSDL и SOAP.
+
+Типы данных XSD:
+- строковые: string, normalizedString, token, а также языковые и XML-имена (language, Name, ID);
+- числовые: decimal, integer и его производные (int, long, short, byte, positiveInteger, nonNegativeInteger), float, double;
+- даты и время: date, time, dateTime, duration, gYear, gYearMonth;
+- прочие: boolean, anyURI, base64Binary, hexBinary, QName;
+- списки (xs:list) и объединения (xs:union) простых типов;
+- ограничения (xs:restriction) с фасетами length, minLength, maxLength, pattern, enumeration, minInclusive, maxInclusive, minExclusive, maxExclusive, totalDigits, fractionDigits, whiteSpace.
+
+Длина строки ограничивается фасетами length, minLength и maxLength. Диапазон чисел задаётся фасетами minInclusive и maxInclusive (или Exclusive). Обязательность элемента определяется атрибутом minOccurs: по умолчанию он равен 1 и элемент обязателен, при minOccurs="0" элемент становится необязательным. Для атрибутов используется use="required". Пример:
+
+```
+<xs:element name="Comment" minOccurs="0">        <!-- необязательный -->
+  <xs:simpleType>
+    <xs:restriction base="xs:string">
+      <xs:maxLength value="200"/>                <!-- не длиннее 200 -->
+    </xs:restriction>
+  </xs:simpleType>
+</xs:element>
+<xs:element name="Discount">                     <!-- обязательный -->
+  <xs:simpleType>
+    <xs:restriction base="xs:integer">
+      <xs:minInclusive value="0"/>
+      <xs:maxInclusive value="50"/>              <!-- от 0 до 50 -->
+    </xs:restriction>
+  </xs:simpleType>
+</xs:element>
+```
+
+# 6 XSD-схема заказа
+
+Схема order.xsd описывает заказ «ТехноСервис». Требования к структуре реализованы так, как показано в таблице {t:map}.
+
+TABLE map: Реализация требований к заказу в схеме
+WIDTHS: 3.3,6.7
+| Требование | Реализация в XSD |
+| Пространство имён http://example.com/order | targetNamespace и пространство по умолчанию, elementFormDefault="qualified", поэтому все дочерние элементы тоже в этом пространстве |
+| Атрибут version, фиксированное "1.0" | xs:attribute с fixed="1.0" и use="required" |
+| OrderId, 10 символов | тип OrderIdType: restriction от string с length=10 |
+| Customer, обязательный | элемент без minOccurs (значит 1), minLength=1 запрещает пустую строку |
+| Date в формате YYYY-MM-DD | встроенный тип xs:date |
+| Items с одним или более Item | ItemsType: Item с maxOccurs="unbounded", minOccurs по умолчанию 1 |
+| ProductId, 8 символов | тип ProductIdType с length=8 |
+| Quantity, целое положительное | xs:positiveInteger |
+| Price и Total, два знака после запятой | тип MoneyType: decimal, minInclusive=0, fractionDigits=2 и pattern \d+\.\d{2}, который требует ровно два знака |
+| Total может отсутствовать | minOccurs="0" |
+| Status из четырёх значений | тип StatusType с enumeration New, Processing, Shipped, Delivered |
+
+Фасет fractionDigits ограничивает только максимум знаков, поэтому значение 1500.5 он пропустил бы. Чтобы цена всегда имела вид 1500.50, добавлен шаблон. Совпадение Total с суммой позиций на XSD 1.0 проверить нельзя: в версии 1.0 нет утверждений над значениями. В XSD 1.1 это решается правилом <xs:assert test="not(Total) or Total = sum(...)"/>, но libxml2 и стандартный валидатор Java поддерживают только 1.0. Поэтому сумма проверяется в программе (раздел 8).
+
+Текст схемы:
+
+```
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           xmlns="http://example.com/order"
+           targetNamespace="http://example.com/order"
+           elementFormDefault="qualified">
+
+  <xs:simpleType name="OrderIdType">
+    <xs:restriction base="xs:string">
+      <xs:length value="10"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="ProductIdType">
+    <xs:restriction base="xs:string">
+      <xs:length value="8"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="MoneyType">
+    <xs:restriction base="xs:decimal">
+      <xs:minInclusive value="0"/>
+      <xs:fractionDigits value="2"/>
+      <xs:pattern value="\d+\.\d{2}"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:simpleType name="StatusType">
+    <xs:restriction base="xs:string">
+      <xs:enumeration value="New"/>
+      <xs:enumeration value="Processing"/>
+      <xs:enumeration value="Shipped"/>
+      <xs:enumeration value="Delivered"/>
+    </xs:restriction>
+  </xs:simpleType>
+
+  <xs:complexType name="ItemType">
+    <xs:sequence>
+      <xs:element name="ProductId" type="ProductIdType"/>
+      <xs:element name="Quantity" type="xs:positiveInteger"/>
+      <xs:element name="Price" type="MoneyType"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:complexType name="ItemsType">
+    <xs:sequence>
+      <xs:element name="Item" type="ItemType" maxOccurs="unbounded"/>
+    </xs:sequence>
+  </xs:complexType>
+
+  <xs:element name="Order">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="OrderId" type="OrderIdType"/>
+        <xs:element name="Customer">
+          <xs:simpleType>
+            <xs:restriction base="xs:string">
+              <xs:minLength value="1"/>
+            </xs:restriction>
+          </xs:simpleType>
+        </xs:element>
+        <xs:element name="Date" type="xs:date"/>
+        <xs:element name="Items" type="ItemsType"/>
+        <xs:element name="Total" type="MoneyType" minOccurs="0"/>
+        <xs:element name="Status" type="StatusType"/>
+      </xs:sequence>
+      <xs:attribute name="version" type="xs:string" fixed="1.0" use="required"/>
+    </xs:complexType>
+  </xs:element>
+</xs:schema>
+```
+
+# 7 Примеры документов
+
+Валидный документ valid.xml содержит две позиции: 2 × 1500.50 + 1 × 800.00 = 3801.00, что совпадает с Total.
+
+```
+<Order xmlns="http://example.com/order" version="1.0">
+  <OrderId>ORD-123456</OrderId>
+  <Customer>Иван Петров</Customer>
+  <Date>2026-09-02</Date>
+  <Items>
+    <Item>
+      <ProductId>P1000001</ProductId>
+      <Quantity>2</Quantity>
+      <Price>1500.50</Price>
+    </Item>
+    <Item>
+      <ProductId>P2000002</ProductId>
+      <Quantity>1</Quantity>
+      <Price>800.00</Price>
+    </Item>
+  </Items>
+  <Total>3801.00</Total>
+  <Status>New</Status>
+</Order>
+```
+
+Документ no_total.xml тоже валиден: в нём нет необязательного элемента Total.
+
+Невалидный документ invalid_schema.xml нарушает сразу несколько правил схемы:
+
+```
+<Order xmlns="http://example.com/order" version="1.0">
+  <OrderId>ORD-12345</OrderId>
+  <Customer>ООО Ромашка</Customer>
+  <Date>02.09.2026</Date>
+  <Items>
+    <Item>
+      <ProductId>P1000001</ProductId>
+      <Quantity>0</Quantity>
+      <Price>1500.5</Price>
+    </Item>
+  </Items>
+  <Status>Cancelled</Status>
+</Order>
+```
+
+В нём нарушены следующие правила:
+- OrderId ORD-12345 содержит 9 символов вместо 10;
+- дата 02.09.2026 записана не в формате YYYY-MM-DD;
+- Quantity равно 0, а должно быть положительным;
+- Price 1500.5 имеет один знак после точки;
+- Status Cancelled не входит в перечисление.
+
+Документ invalid_total.xml соответствует схеме, но в нём Total = 800.00 при сумме позиций 3 × 250.00 = 750.00. Ещё один файл, broken.xml, вообще не является правильно построенным XML: в нём неэкранированный символ & в «Tom & Jerry» и закрывающий тег </order> в другом регистре.
+
+# 8 Программа проверки заказа
+
+Программа validate_order.py принимает путь к XML-файлу и проверяет его в три этапа:
+- разбор документа: если XML построен неправильно, выводится строка и описание синтаксической ошибки;
+- проверка по order.xsd: выводятся все ошибки из журнала валидатора с номерами строк;
+- проверка того, что Total совпадает с суммой Quantity × Price; расчёт ведётся в Decimal, чтобы не было ошибок округления float.
+
+При успешной проверке программа печатает OrderId, Customer, Total и число позиций. Ключ --report дополнительно выводит текстовый отчёт через XSLT. Код возврата 0 означает, что заказ корректен, 1 означает ошибку.
+
+```
+"""Проверка XML-заказа по схеме order.xsd и вывод его содержимого.
+
+Использование: python validate_order.py <заказ.xml> [--report]
+"""
+import sys
+from decimal import Decimal
+from pathlib import Path
+
+from lxml import etree
+
+HERE = Path(__file__).resolve().parent
+NS = {"o": "http://example.com/order"}
+
+
+def load_schema() -> etree.XMLSchema:
+    return etree.XMLSchema(etree.parse(str(HERE / "order.xsd")))
+
+
+def check_total(doc) -> str | None:
+    """XSD 1.0 не умеет сравнивать значения, поэтому сумму проверяем в коде."""
+    total = doc.findtext("o:Total", namespaces=NS)
+    if total is None:
+        return None
+    calc = sum(Decimal(i.findtext("o:Quantity", namespaces=NS)) * Decimal(i.findtext("o:Price", namespaces=NS))
+               for i in doc.iterfind("o:Items/o:Item", namespaces=NS))
+    if Decimal(total) != calc:
+        return f"Total = {total}, а сумма позиций Quantity*Price = {calc:.2f}"
+    return None
+
+
+def main() -> int:
+    if len(sys.argv) < 2:
+        print("Использование: python validate_order.py <заказ.xml> [--report]")
+        return 2
+    path = Path(sys.argv[1])
+    try:
+        doc = etree.parse(str(path)).getroot()
+    except OSError:
+        print(f"ОШИБКА: файл {path} не найден")
+        return 1
+    except etree.XMLSyntaxError as e:
+        print(f"ОШИБКА: документ не является правильно построенным XML (строка {e.lineno}): {e.msg}")
+        return 1
+
+    schema = load_schema()
+    if not schema.validate(doc):
+        print(f"ОШИБКА: {path.name} не соответствует схеме order.xsd:")
+        for err in schema.error_log:
+            print(f"  строка {err.line}: {err.message}")
+        return 1
+    problem = check_total(doc)
+    if problem:
+        print(f"ОШИБКА: {path.name} прошёл XSD, но сумма неверна: {problem}")
+        return 1
+
+    items = doc.findall("o:Items/o:Item", namespaces=NS)
+    total = doc.findtext("o:Total", namespaces=NS) or "(не указан)"
+    print(f"{path.name}: документ валиден")
+    print(f"  OrderId:  {doc.findtext('o:OrderId', namespaces=NS)}")
+    print(f"  Customer: {doc.findtext('o:Customer', namespaces=NS)}")
+    print(f"  Total:    {total}")
+    print(f"  Позиций:  {len(items)}")
+
+    if "--report" in sys.argv:
+        xslt = etree.XSLT(etree.parse(str(HERE / "order2txt.xsl")))
+        print("\n" + str(xslt(doc.getroottree())))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+```
+
+Результаты запуска на всех подготовленных файлах:
+
+```
+$ python validate_order.py valid.xml
+valid.xml: документ валиден
+  OrderId:  ORD-123456
+  Customer: Иван Петров
+  Total:    3801.00
+  Позиций:  2
+$ python validate_order.py no_total.xml
+no_total.xml: документ валиден
+  OrderId:  ORD-000777
+  Customer: ИП Кузнецов
+  Total:    (не указан)
+  Позиций:  1
+$ python validate_order.py invalid_schema.xml
+ОШИБКА: invalid_schema.xml не соответствует схеме order.xsd:
+  строка 3: Element 'OrderId': [facet 'length'] The value has a length of '9'; this differs from the allowed length of '10'.
+  строка 5: Element 'Date': '02.09.2026' is not a valid value of the atomic type 'xs:date'.
+  строка 9: Element 'Quantity': '0' is not a valid value of the atomic type 'xs:positiveInteger'.
+  строка 10: Element 'Price': [facet 'pattern'] The value '1500.5' is not accepted by the pattern '\d+\.\d{2}'.
+  строка 13: Element 'Status': [facet 'enumeration'] The value 'Cancelled' is not an element of the set {'New', 'Processing', 'Shipped', 'Delivered'}.
+$ python validate_order.py invalid_total.xml
+ОШИБКА: invalid_total.xml прошёл XSD, но сумма неверна: Total = 800.00, а сумма позиций Quantity*Price = 750.00
+$ python validate_order.py broken.xml
+ОШИБКА: документ не является правильно построенным XML (строка 4): xmlParseEntityRef: no name, line 4, column 18
+$ python validate_order.py missing.xml
+ОШИБКА: файл missing.xml не найден
+```
+
+Сообщения libxml2 выводятся на английском и подробно называют нарушенный фасет и допустимые значения. Для заказа invalid_schema.xml за один проход найдены все пять нарушений. Сообщения в листинге сокращены: из имени элемента убрано пространство имён.
+
+# 9 XSLT-преобразование в текстовый отчёт
+
+Таблица стилей order2txt.xsl выводит отчёт в формате из задания (method="text"). Стоимость позиции считается как Quantity × Price и форматируется функцией format-number с маской 0.00. Если Total в заказе отсутствует, сумма считается рекурсивным шаблоном. В XSLT 1.0 функция sum() складывает только значения узлов, а сумму произведений ей посчитать нельзя.
+
+```
+<xsl:stylesheet version="1.0"
+    xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+    xmlns:o="http://example.com/order">
+  <xsl:output method="text" encoding="UTF-8"/>
+
+  <xsl:template match="/o:Order">
+    <xsl:text>Заказ: </xsl:text><xsl:value-of select="o:OrderId"/>
+    <xsl:text>&#10;Клиент: </xsl:text><xsl:value-of select="o:Customer"/>
+    <xsl:text>&#10;Сумма: </xsl:text>
+    <xsl:choose>
+      <xsl:when test="o:Total"><xsl:value-of select="format-number(o:Total, '0.00')"/></xsl:when>
+      <xsl:otherwise><xsl:call-template name="sum"/></xsl:otherwise>
+    </xsl:choose>
+    <xsl:text>&#10;Товары:&#10;</xsl:text>
+    <xsl:for-each select="o:Items/o:Item">
+      <xsl:text>- </xsl:text><xsl:value-of select="o:ProductId"/>
+      <xsl:text> x</xsl:text><xsl:value-of select="o:Quantity"/>
+      <xsl:text> = </xsl:text>
+      <xsl:value-of select="format-number(o:Quantity * o:Price, '0.00')"/>
+      <xsl:text>&#10;</xsl:text>
+    </xsl:for-each>
+  </xsl:template>
+
+  <!-- сумма позиций без Total: рекурсия, т.к. в XSLT 1.0 нет sum() от произведений -->
+  <xsl:template name="sum">
+    <xsl:param name="items" select="o:Items/o:Item"/>
+    <xsl:param name="acc" select="0"/>
+    <xsl:choose>
+      <xsl:when test="$items">
+        <xsl:call-template name="sum">
+          <xsl:with-param name="items" select="$items[position() &gt; 1]"/>
+          <xsl:with-param name="acc" select="$acc + $items[1]/o:Quantity * $items[1]/o:Price"/>
+        </xsl:call-template>
+      </xsl:when>
+      <xsl:otherwise><xsl:value-of select="format-number($acc, '0.00')"/></xsl:otherwise>
+    </xsl:choose>
+  </xsl:template>
+</xsl:stylesheet>
+```
+
+Результат для valid.xml и для заказа без Total:
+
+```
+$ python validate_order.py valid.xml --report
+valid.xml: документ валиден
+  OrderId:  ORD-123456
+  Customer: Иван Петров
+  Total:    3801.00
+  Позиций:  2
+
+Заказ: ORD-123456
+Клиент: Иван Петров
+Сумма: 3801.00
+Товары:
+- P1000001 x2 = 3001.00
+- P2000002 x1 = 800.00
+
+$ python validate_order.py no_total.xml --report
+Клиент: ИП Кузнецов
+Сумма: 499.50
+Товары:
+- P4000004 x5 = 499.50
+
+```
+
+Для valid.xml отчёт совпадает с образцом из задания, отличаются только идентификаторы товаров: по схеме ProductId содержит ровно 8 символов, поэтому вместо P100 и P200 использованы P1000001 и P2000002. Для no_total.xml сумма 499.50 получена рекурсивным шаблоном.
+
+# 10 Заключение
+
+Разработана XSD-схема заказа с пространством имён http://example.com/order, в которой учтены длины идентификаторов, типы и формат чисел, формат даты, перечисление статусов, обязательность элементов и фиксированная версия. Программа на Python с lxml находит синтаксические ошибки, все нарушения схемы за один проход и несовпадение итоговой суммы, которое средствами XSD 1.0 не проверить. XSLT-преобразования формируют текстовый отчёт в требуемом формате и HTML-страницу заказа.

@@ -1,0 +1,13 @@
+$ python rabbit_dlq.py
+в main_queue отправлено 5 сообщений, 2 из них «плохие»
+  ACK   'Order 1 ok': обработано
+  NACK  'Bad message': обработка невозможна -> DLQ
+  ACK   'Order 2 ok': обработано
+  NACK  'Bad format {': обработка невозможна -> DLQ
+  ACK   'Order 3 ok': обработано
+
+содержимое dlq:
+  'Bad message': reason=rejected, queue=main_queue, count=1
+  'Bad format {': reason=rejected, queue=main_queue, count=1
+main_queue: осталось сообщений 0
+dlq: осталось сообщений 0

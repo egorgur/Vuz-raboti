@@ -1,0 +1,27 @@
+<?xml version='1.0' encoding='UTF-8'?>
+<Order>
+  <OrderId>ORD-2026-001</OrderId>
+  <Customer>
+    <Name>Иван Иванов</Name>
+    <Email>ivan@example.com</Email>
+  </Customer>
+  <Items>
+    <Item>
+      <ProductId>P100</ProductId>
+      <Quantity>2</Quantity>
+      <Price>1500.50</Price>
+    </Item>
+    <Item>
+      <ProductId>P200</ProductId>
+      <Quantity>1</Quantity>
+      <Price>800.00</Price>
+    </Item>
+  </Items>
+  <Total>3801.00</Total>
+  <Paid>true</Paid>
+  <Shipping>
+    <Address>ул. Пушкина, д. 10</Address>
+    <City>Москва</City>
+    <Zip>101000</Zip>
+  </Shipping>
+</Order>

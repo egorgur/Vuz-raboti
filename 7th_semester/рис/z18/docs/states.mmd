@@ -1,0 +1,15 @@
+stateDiagram-v2
+  [*] --> CREATED: POST /orders
+  CREATED --> PAID: Charge APPROVED
+  CREATED --> PAYMENT_PENDING: банк недоступен (fallback)
+  PAYMENT_PENDING --> PAID: фоновая дооплата
+  CREATED --> CANCELLED: Charge DECLINED
+  PAID --> CONFIRMED: order.confirmed
+  PAID --> CANCELLED: order.rejected + Refund
+  CONFIRMED --> COURIER_ASSIGNED: order.courier.assigned
+  COURIER_ASSIGNED --> DELIVERED: order.delivered
+  PAID --> CANCELLED: cancel + Refund
+  CONFIRMED --> CANCELLED: cancel + Refund
+  PAYMENT_PENDING --> CANCELLED: cancel
+  DELIVERED --> [*]
+  CANCELLED --> [*]

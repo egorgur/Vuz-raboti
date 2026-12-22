@@ -1,0 +1,17 @@
+plugins { id 'application' }
+
+repositories { mavenCentral() }
+
+dependencies {
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.2'
+    implementation 'com.fasterxml.jackson.dataformat:jackson-dataformat-xml:2.18.2'
+}
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+
+application {
+    mainClass = 'ru.sfu.ris.z04.Main'
+    applicationDefaultJvmArgs = ['-Dfile.encoding=UTF-8', '-Dstdout.encoding=UTF-8']
+}
+
+tasks.named('run') { workingDir = projectDir }

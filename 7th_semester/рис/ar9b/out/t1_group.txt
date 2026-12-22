@@ -1,0 +1,4 @@
+$ kafka-consumer-groups.sh --describe --group delivery-service
+TOPIC   PARTITION  CURRENT-OFFSET  LOG-END-OFFSET  LAG  CLIENT-ID
+orders  1          2               2               0    kafka-python-3.0.13
+orders  0          2               2               0    kafka-python-3.0.13

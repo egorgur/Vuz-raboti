@@ -1,0 +1,19 @@
+{
+  "type": "record", "name": "Order", "namespace": "ris.order",
+  "fields": [
+    {"name": "orderId", "type": "string"},
+    {"name": "customer", "type": {"type": "record", "name": "Customer", "fields": [
+      {"name": "name", "type": "string"},
+      {"name": "email", "type": "string"}]}},
+    {"name": "items", "type": {"type": "array", "items": {"type": "record", "name": "Item", "fields": [
+      {"name": "productId", "type": "string"},
+      {"name": "quantity", "type": "int"},
+      {"name": "price", "type": "double"}]}}},
+    {"name": "total", "type": "double"},
+    {"name": "paid", "type": "boolean"},
+    {"name": "shipping", "type": {"type": "record", "name": "Shipping", "fields": [
+      {"name": "address", "type": "string"},
+      {"name": "city", "type": "string"},
+      {"name": "zip", "type": "string"}]}}
+  ]
+}

@@ -1,0 +1,4 @@
+$ python -m grpc_tools.protoc -I. --python_out=. --grpc_python_out=. hello.proto
+$ ls hello_pb2*
+hello_pb2_grpc.py
+hello_pb2.py

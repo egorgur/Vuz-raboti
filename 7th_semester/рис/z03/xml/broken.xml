@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Order xmlns="http://example.com/order" version="1.0">
+  <OrderId>ORD-123456</OrderId>
+  <Customer>Tom & Jerry</Customer>
+</order>

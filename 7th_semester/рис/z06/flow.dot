@@ -1,0 +1,24 @@
+digraph F {
+ graph [fontname="Liberation Serif", nodesep=0.35, ranksep=0.55, rankdir=TB];
+ node [shape=box, style="rounded,filled", fillcolor="#f4f4f4", fontname="Liberation Serif", fontsize=15];
+ edge [fontname="Liberation Serif", fontsize=12];
+ client [label="Клиент / менеджер"];
+ crm [label="CRM (Java)\nREST API"];
+ orch [label="Сервис оркестрации заказа\n(сага, outbox)"];
+ wms [label="WMS (C++)\nSOAP / XML"];
+ rmq [label="RabbitMQ\nобменник order.events (topic),\nочереди и DLQ", shape=cylinder];
+ adp [label="Адаптер TMS"];
+ tms [label="TMS (Go)\ngRPC"];
+ mail [label="Сервис уведомлений\n(email, SMTP)"];
+ erp [label="ERP (Python)\nREST + очереди"];
+ client -> crm [label="1. POST /orders\nJSON, Idempotency-Key"];
+ crm -> orch [label="2. REST, JSON (синхронно)"];
+ orch -> wms [label="3. SOAP CheckAvailability\n4. SOAP ReserveItems\n(синхронно, XML)"];
+ orch -> rmq [label="5. order.created\nJSON (асинхронно)"];
+ rmq -> adp [label="order.created"];
+ adp -> tms [label="6. gRPC PlanRoute\nProtobuf"];
+ rmq -> mail [label="order.created"];
+ tms -> rmq [label="7. route.built\n9. delivery.completed\n(через адаптер, JSON)", style=dashed];
+ rmq -> crm [label="8. route.built → статус\n10. delivery.completed →\nзакрыть заказ"];
+ rmq -> erp [label="10. delivery.completed\n→ расчёт финансов"];
+}

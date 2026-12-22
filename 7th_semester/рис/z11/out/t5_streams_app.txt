@@ -1,0 +1,32 @@
+2026-12-22T06:04:58.917160733Z main WARN Processing exception handler is not enabled for the GlobalThread. It's recommended to set `processing.exception.handler.global.enabled` to true to enable it. Enabling the processing exception handler for global state/KTable processing now, ensures future backward compatibility. The processing exception handler will get enabled by default with Apache Kafka 5.0 release.
+2026-12-22T06:04:59.252235453Z main WARN Processing exception handler is not enabled for the GlobalThread. It's recommended to set `processing.exception.handler.global.enabled` to true to enable it. Enabling the processing exception handler for global state/KTable processing now, ensures future backward compatibility. The processing exception handler will get enabled by default with Apache Kafka 5.0 release.
+topology:
+Topologies:
+   Sub-topology: 0
+    Source: KSTREAM-SOURCE-0000000000 (topics: [temperatures])
+      --> KSTREAM-PEEK-0000000001
+    Processor: KSTREAM-PEEK-0000000001 (stores: [])
+      --> KSTREAM-FILTER-0000000002
+      <-- KSTREAM-SOURCE-0000000000
+    Processor: KSTREAM-FILTER-0000000002 (stores: [])
+      --> KSTREAM-PEEK-0000000003
+      <-- KSTREAM-PEEK-0000000001
+    Processor: KSTREAM-PEEK-0000000003 (stores: [])
+      --> KSTREAM-SINK-0000000004
+      <-- KSTREAM-FILTER-0000000002
+    Sink: KSTREAM-SINK-0000000004 (topic: high_temps)
+      <-- KSTREAM-PEEK-0000000003
+
+
+in : sensor-1   24.5
+in : sensor-2   31.2
+OUT: sensor-2   31.2 -> high_temps
+in : sensor-3   29.9
+in : sensor-1   35.0
+OUT: sensor-1   35.0 -> high_temps
+in : sensor-2   30.0
+in : sensor-3   41.7
+OUT: sensor-3   41.7 -> high_temps
+in : sensor-1   18.3
+in : sensor-2   30.1
+OUT: sensor-2   30.1 -> high_temps

@@ -1,0 +1,22 @@
+$ curl "http://127.0.0.1:3000/api/books?genre=Fantasy&limit=2"
+[{"id": 1, "title": "The Hobbit", "author": "J. R. R. Tolkien", "genre": "Fantasy", "publishedYear": 1937, "isbn": "978-0-261-10221-7"}, {"id": 2, "title": "Mistborn", "author": "Brandon Sanderson", "genre": "Fantasy", "publishedYear": 2006, "isbn": "978-0-7653-1178-8"}]
+$ curl -X POST http://127.0.0.1:3000/api/books -d {"title":"Солярис","author":"Станислав Лем"}
+HTTP/1.0 201 Created
+Content-Type: application/json; charset=utf-8
+Location: /api/books/3
+Content-Length: 197
+
+{"id": 3, "title": "Пикник на обочине", "author": "Аркадий и Борис Стругацкие", "genre": "Science Fiction", "publishedYear": 1972, "isbn": "978-5-17-090334-2"}
+
+$ curl -X POST http://127.0.0.1:3000/api/books -d {"author":"Без названия"}
+{"code": 400, "message": "body: 'title' is a required property"} [400]
+$ curl "http://127.0.0.1:3000/api/books?limit=500"
+{"code": 400, "message": "limit: 500 is greater than the maximum of 100"} [400]
+$ curl -X DELETE http://127.0.0.1:3000/api/books/1
+[204]
+$ curl -H "Prefer: code=404" http://127.0.0.1:3000/api/books/99
+{"code": 404, "message": "Book not found"} [404]
+$ curl http://127.0.0.1:3000/api/books/abc
+{"code": 400, "message": "id: must be integer"} [400]
+$ curl -X POST http://127.0.0.1:3000/api/authors -d {"firstName":"Борис","lastName":"Стругацкий"}
+{"id": 3, "firstName": "Борис", "lastName": "Стругацкий", "nationality": "Russian"} [201]

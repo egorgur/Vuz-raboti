@@ -1,0 +1,34 @@
+// Схема интеграции платформы доставки еды (Graphviz). Сплошные линии – синхронные вызовы, пунктир – события Kafka.
+digraph G {
+  graph [rankdir=TB, fontname="Liberation Sans", nodesep=0.3, ranksep=0.6, newrank=true];
+  node  [fontname="Liberation Sans", fontsize=14, shape=box, style="rounded,filled", fillcolor="#eeeeee", margin="0.15,0.08"];
+  edge  [fontname="Liberation Sans", fontsize=12, arrowsize=0.7];
+
+  subgraph cluster_clients { label="Клиенты"; style=dashed; fontname="Liberation Sans";
+    web [label="Web-приложение"]; mob [label="Мобильное\nприложение"]; }
+  subgraph cluster_platform { label="Платформа доставки еды"; style=dotted; penwidth=2; fontname="Liberation Sans";
+    gw   [label="API Gateway\nJWT, rate limit,\ncorrelation ID", fillcolor="#ffffff"];
+    ord  [label="Order Service\nREST API, Saga,\nOutbox, Circuit Breaker,\nRetry, тайм-ауты", fillcolor="#dddddd"];
+    db   [label="БД заказов\norders, outbox,\nidempotency", shape=cylinder, style=filled];
+    kafka[label="Kafka\norder.created  order.paid\norder.confirmed  order.rejected\norder.courier.assigned\norder.delivered  order.cancelled\n+ DLQ-топики", shape=box3d, style=filled, fillcolor="#d0d0d0"];
+    rest [label="Restaurant Service\nчитает: paid\nпишет: confirmed, rejected"]; cour [label="Courier Service\nчитает: confirmed, cancelled\nпишет: assigned, delivered"];
+    notif[label="Notification\nService"]; anl [label="Analytics"]; crmad [label="CRM Adapter"];
+  }
+  subgraph cluster_ext { label="Внешние и унаследованные системы"; style=dashed; fontname="Liberation Sans";
+    bank [label="Payment Gateway банка\nSOAP 1.1 + WS-Security", fillcolor="#ffffff"];
+    crm  [label="Legacy CRM\nSOAP", fillcolor="#ffffff"]; }
+
+  web -> gw [label="HTTPS REST/JSON"]; mob -> gw [label="HTTPS REST/JSON"];
+  gw -> ord [label="REST"];
+  ord -> db [dir=none];
+  ord -> bank [label="Charge / Refund\n(тайм-аут 2 с, retry, CB)"];
+  ord -> kafka [style=dashed, label="created, paid,\ncancelled (outbox)"];
+  kafka -> ord [style=dashed, label="confirmed, rejected,\nassigned, delivered"];
+  kafka -> rest [style=dashed, dir=both];
+  kafka -> cour [style=dashed, dir=both];
+  kafka -> notif [style=dashed, label="все order.*"];
+  kafka -> anl [style=dashed, label="все order.*"];
+  kafka -> crmad [style=dashed, label="created, delivered,\ncancelled"];
+  crmad -> crm [label="SOAP"];
+  { rank=same; bank; kafka; }
+}

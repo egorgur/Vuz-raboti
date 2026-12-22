@@ -1,0 +1,21 @@
+05:41:13.008  bank Charge retry 1: SoapFault soap:Server: TEMPORARILY_UNAVAILABLE bank is temporarily unavailable; slee
+05:41:13.189  bank Charge retry 2: SoapFault soap:Server: TEMPORARILY_UNAVAILABLE bank is temporarily unavailable; slee
+05:41:13.564  fallback: bank unavailable (SoapFault); PAYMENT_PENDING
+05:41:13.638  bank Charge retry 1: SoapFault soap:Server: TEMPORARILY_UNAVAILABLE bank is temporarily unavailable; slee
+05:41:13.829  bank Charge retry 2: SoapFault soap:Server: TEMPORARILY_UNAVAILABLE bank is temporarily unavailable; slee
+05:41:13.885  bank Charge retry 1: SoapFault soap:Server: TEMPORARILY_UNAVAILABLE bank is temporarily unavailable; slee
+05:41:14.089  bank Charge retry 2: SoapFault soap:Server: TEMPORARILY_UNAVAILABLE bank is temporarily unavailable; slee
+05:41:14.311  fallback: bank unavailable (SoapFault); PAYMENT_PENDING
+05:41:14.385  bank Charge retry 1: SoapFault soap:Server: TEMPORARILY_UNAVAILABLE bank is temporarily unavailable; slee
+05:41:14.494  circuit bank: CLOSED -> OPEN
+05:41:14.494  fallback: bank unavailable (SoapFault); PAYMENT_PENDING
+05:41:14.495  pending payment retry -> PAYMENT_PENDING
+05:41:14.609  bank Charge retry 2: SoapFault soap:Server: TEMPORARILY_UNAVAILABLE bank is temporarily unavailable; slee
+05:41:14.984  fallback: bank unavailable (SoapFault); PAYMENT_PENDING
+05:41:15.049  fallback: circuit bank is OPEN; order stays PAYMENT_PENDING
+05:41:20.495  circuit bank: OPEN -> HALF_OPEN
+05:41:20.511  circuit bank: HALF_OPEN -> CLOSED
+05:41:20.517  pending payment retry -> PAID
+05:41:20.539  pending payment retry -> PAID
+05:41:20.561  pending payment retry -> PAID
+05:41:20.592  pending payment retry -> PAID

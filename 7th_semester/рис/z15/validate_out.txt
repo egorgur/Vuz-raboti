@@ -1,0 +1,8 @@
+OpenAPI 3.0.3: спецификация валидна
+операций: 6 | схем: 10
+  POST   /stock/check                     Проверка наличия товаров (поток 3)
+  POST   /reservations                    Резервирование товаров заказа (поток 4)
+  DELETE /reservations/{reservationId}    Отмена резерва (поток 10, компенсация)
+  POST   /payments                        Инициация платежа (поток 5)
+  POST   /payments/{paymentId}/refunds    Возврат платежа (поток 11, компенсация)
+  POST   /oms/webhooks/payments           Уведомление шлюза о результате платежа или возврата (поток 6)

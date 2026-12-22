@@ -1,0 +1,221 @@
+openapi: 3.0.3
+info:
+  title: OMS «Магнолия» – интеграции с WMS и платёжным шлюзом
+  version: 1.0.0
+  description: Контракты синхронных вызовов OMS → WMS и OMS → платёжный шлюз, а также вебхук шлюза в OMS.
+servers:
+  - url: https://wms.internal.magnolia.example/api/v1
+    description: WMS
+  - url: https://pay.gateway.example/v2
+    description: Платёжный шлюз
+paths:
+  /stock/check:
+    post:
+      summary: Проверка наличия товаров (поток 3)
+      operationId: checkStock
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/StockCheckRequest'}
+      responses:
+        '200':
+          description: Остатки по каждой позиции
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/StockCheckResponse'}
+        '400': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /reservations:
+    post:
+      summary: Резервирование товаров заказа (поток 4)
+      operationId: createReservation
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/ReservationRequest'}
+      responses:
+        '201':
+          description: Резерв создан
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Reservation'}
+        '409':
+          description: Недостаточно товара хотя бы по одной позиции, резерв не создан
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+        '400': {$ref: '#/components/responses/Problem'}
+  /reservations/{reservationId}:
+    delete:
+      summary: Отмена резерва (поток 10, компенсация)
+      operationId: cancelReservation
+      parameters:
+        - name: reservationId
+          in: path
+          required: true
+          schema: {type: string, maxLength: 36}
+      responses:
+        '204': {description: Резерв снят или уже был снят (идемпотентно)}
+        '409':
+          description: Товар уже отгружен, резерв снять нельзя
+          content:
+            application/problem+json:
+              schema: {$ref: '#/components/schemas/Problem'}
+  /payments:
+    post:
+      summary: Инициация платежа (поток 5)
+      operationId: createPayment
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentRequest'}
+      responses:
+        '201':
+          description: Платёж создан, покупатель перенаправляется на confirmationUrl
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/Payment'}
+        '402': {$ref: '#/components/responses/Problem'}
+        '503': {$ref: '#/components/responses/Problem'}
+  /payments/{paymentId}/refunds:
+    post:
+      summary: Возврат платежа (поток 11, компенсация)
+      operationId: createRefund
+      parameters:
+        - {$ref: '#/components/parameters/IdempotencyKey'}
+        - name: paymentId
+          in: path
+          required: true
+          schema: {type: string, maxLength: 36}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, reason]
+              properties:
+                amount: {$ref: '#/components/schemas/Money'}
+                reason: {type: string, maxLength: 255}
+      responses:
+        '201': {description: 'Возврат принят в обработку, результат придёт вебхуком'}
+        '409': {$ref: '#/components/responses/Problem'}
+  /oms/webhooks/payments:
+    post:
+      summary: Уведомление шлюза о результате платежа или возврата (поток 6)
+      description: Вызывается шлюзом; тело подписано HMAC-SHA256 в заголовке X-Signature.
+      operationId: paymentWebhook
+      parameters:
+        - name: X-Signature
+          in: header
+          required: true
+          schema: {type: string}
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/PaymentEvent'}
+      responses:
+        '200': {description: 'Принято; повторная доставка того же eventId тоже даёт 200'}
+        '401': {description: Неверная подпись}
+components:
+  parameters:
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: UUID; повтор запроса с тем же ключом возвращает первый результат.
+      schema: {type: string, format: uuid}
+  responses:
+    Problem:
+      description: Ошибка в формате RFC 7807
+      content:
+        application/problem+json:
+          schema: {$ref: '#/components/schemas/Problem'}
+  schemas:
+    Money:
+      type: object
+      required: [value, currency]
+      properties:
+        value: {type: string, pattern: '^\d{1,10}\.\d{2}$', example: '2490.00'}
+        currency: {type: string, enum: [RUB]}
+    Line:
+      type: object
+      required: [sku, quantity]
+      properties:
+        sku: {type: string, maxLength: 20, example: 'MG-0012345'}
+        quantity: {type: integer, minimum: 1, maximum: 99}
+    StockCheckRequest:
+      type: object
+      required: [warehouseId, lines]
+      properties:
+        warehouseId: {type: string, maxLength: 10, example: 'KRS-01'}
+        lines: {type: array, minItems: 1, maxItems: 100, items: {$ref: '#/components/schemas/Line'}}
+    StockCheckResponse:
+      type: object
+      required: [lines]
+      properties:
+        lines:
+          type: array
+          items:
+            type: object
+            required: [sku, available]
+            properties:
+              sku: {type: string}
+              available: {type: integer, minimum: 0}
+    ReservationRequest:
+      type: object
+      required: [orderId, warehouseId, lines, ttlMinutes]
+      properties:
+        orderId: {type: string, maxLength: 36}
+        warehouseId: {type: string, maxLength: 10}
+        lines: {type: array, minItems: 1, maxItems: 100, items: {$ref: '#/components/schemas/Line'}}
+        ttlMinutes: {type: integer, minimum: 5, maximum: 60, default: 20}
+    Reservation:
+      type: object
+      required: [reservationId, orderId, status, expiresAt]
+      properties:
+        reservationId: {type: string}
+        orderId: {type: string}
+        status: {type: string, enum: [ACTIVE, CANCELLED, SHIPPED, EXPIRED]}
+        expiresAt: {type: string, format: date-time}
+    PaymentRequest:
+      type: object
+      required: [orderId, amount, returnUrl]
+      properties:
+        orderId: {type: string, maxLength: 36}
+        amount: {$ref: '#/components/schemas/Money'}
+        returnUrl: {type: string, format: uri, maxLength: 512}
+        description: {type: string, maxLength: 128}
+    Payment:
+      type: object
+      required: [paymentId, status, confirmationUrl]
+      properties:
+        paymentId: {type: string}
+        status: {type: string, enum: [PENDING, SUCCEEDED, CANCELED]}
+        confirmationUrl: {type: string, format: uri}
+    PaymentEvent:
+      type: object
+      required: [eventId, type, paymentId, orderId, amount, occurredAt]
+      properties:
+        eventId: {type: string, format: uuid}
+        type: {type: string, enum: [payment.succeeded, payment.canceled, refund.succeeded]}
+        paymentId: {type: string}
+        orderId: {type: string}
+        amount: {$ref: '#/components/schemas/Money'}
+        occurredAt: {type: string, format: date-time}
+    Problem:
+      type: object
+      required: [type, title, status]
+      properties:
+        type: {type: string}
+        title: {type: string}
+        status: {type: integer}
+        detail: {type: string}

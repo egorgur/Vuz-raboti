@@ -1,0 +1,8 @@
+S5. Банк недоступен: Retry -> Circuit Breaker -> fallback PAYMENT_PENDING -> дооплата
+POST /orders #1 -> 202 PAYMENT_PENDING    611 мс   bank_circuit_state 0
+POST /orders #2 -> 202 PAYMENT_PENDING    732 мс   bank_circuit_state 0
+POST /orders #3 -> 202 PAYMENT_PENDING    660 мс   bank_circuit_state 1
+POST /orders #4 -> 202 PAYMENT_PENDING     42 мс   bank_circuit_state 1
+вызовы банка: op=Charge,result=fault = 12; op=Charge,result=ok = 1
+банк восстановлен; ждём фоновую дооплату (reset_timeout 5 с)...
+через 11.7 с статусы: DELIVERED, DELIVERED, DELIVERED, DELIVERED; bank_circuit_state 0

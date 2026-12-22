@@ -1,0 +1,28 @@
+digraph A {
+ graph [fontname="Liberation Serif", nodesep=0.3, ranksep=0.6, rankdir=TB];
+ node [shape=box, style="rounded,filled", fillcolor="#f4f4f4", fontname="Liberation Serif", fontsize=15];
+ edge [fontname="Liberation Serif", fontsize=12];
+ mob [label="Мобильное приложение\nклиента (iOS / Android)"];
+ web [label="Веб-панель\nресторана"];
+ cour [label="Приложение\nкурьера"];
+ gw [label="API Gateway / BFF\nаутентификация (OAuth 2.0, JWT),\nлимиты, маршрутизация"];
+ subgraph cluster_ms { label="Микросервисы backend"; fontname="Liberation Serif"; fontsize=14; style=dashed;
+   ord [label="Заказы"]; pay [label="Платежи"]; notif [label="Уведомления"]; rate [label="Рейтинги"]; menu [label="Меню"]; }
+ log [label="Служба логистики\nназначение курьеров, трекинг"];
+ kafka [label="Kafka\nтопики событий заказа", shape=cylinder];
+ an [label="Аналитическая система\n(хранилище, отчёты)"];
+ psp [label="Платёжный шлюз\n(внешний партнёр)", fillcolor="#e8e8e8"];
+ push [label="FCM / APNs"];
+ mob -> gw [label="REST, HTTPS, JSON\n+ WebSocket (статус, курьер)"];
+ web -> gw [label="REST, HTTPS, JSON\n+ WebSocket (новые заказы)"];
+ gw -> menu [label="gRPC"]; gw -> ord [label="gRPC"];
+ ord -> pay [label="gRPC"]; ord -> rate [style=invis];
+ pay -> psp [label="SOAP 1.2, HTTPS mTLS,\nXML, WS-Security"];
+ psp -> pay [label="уведомление (callback)", style=dashed];
+ ord -> kafka [label="события\nProtobuf"]; kafka -> notif; kafka -> rate; kafka -> an [label="Kafka Connect, Avro"];
+ ord -> log [label="gRPC: назначить курьера"];
+ cour -> log [label="gRPC client streaming\n(геопозиция)"];
+ log -> kafka [label="статусы,\nтрекинг"];
+ notif -> push [label="HTTPS"];
+ push -> mob [style=dashed];
+}

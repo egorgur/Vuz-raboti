@@ -1,0 +1,5 @@
+S4. Rate limiting в API Gateway (token bucket: 5 запросов/с, всплеск 10)
+15 запросов подряд: 200 200 200 200 200 200 200 200 200 200 200 429 429 429 429
+200: 11, 429: 4
+ответ 429: Retry-After=1, X-RateLimit-Limit=10, Too Many Requests: limit 5 req/s, burst 10
+через 1,2 с -> 200

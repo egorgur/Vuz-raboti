@@ -1,0 +1,4 @@
+S2. Идемпотентность POST /orders по Idempotency-Key
+повтор с тем же ключом и телом -> 201, Idempotent-Replayed: true, id=ord_54809aa2088d (тот же: True), 18 мс
+тот же ключ, другое тело (quantity=5) -> 409: Conflict: Idempotency-Key was already used with another body
+заказов с id ord_54809aa2088d в БД: 1; всего заказов в БД: 1

@@ -1,0 +1,15 @@
+library-openapi.yaml: OpenAPI 3.0.3 – valid
+library-openapi.json: OpenAPI 3.0.3 – valid
+YAML и JSON совпадают: True
+
+GET    /books        Получить список книг       ответы: 200, 400, 500
+POST   /books        Добавить книгу             ответы: 201, 400, 500
+GET    /books/{id}   Получить книгу по ID       ответы: 200, 400, 404, 500
+PUT    /books/{id}   Обновить книгу             ответы: 200, 400, 404, 500
+DELETE /books/{id}   Удалить книгу              ответы: 204, 400, 404, 500
+GET    /authors      Получить список авторов    ответы: 200, 400, 500
+POST   /authors      Добавить автора            ответы: 201, 400, 500
+
+схемы: BookInput, Book, AuthorInput, Author, Error
+общие ответы: BadRequest, NotFound, ServerError
+общие параметры: BookId, Limit, Offset

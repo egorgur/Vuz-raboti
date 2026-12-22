@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Order xmlns="http://example.com/order" version="1.0">
+  <OrderId>ORD-765432</OrderId>
+  <Customer>Мария Сидорова</Customer>
+  <Date>2026-09-03</Date>
+  <Items>
+    <Item>
+      <ProductId>P3000003</ProductId>
+      <Quantity>3</Quantity>
+      <Price>250.00</Price>
+    </Item>
+  </Items>
+  <Total>800.00</Total>
+  <Status>Processing</Status>
+</Order>

@@ -1,0 +1,4 @@
+digraph C { graph [fontname="Liberation Serif", nodesep=0.35, ranksep=0.55]; node [shape=box, style="rounded,filled", fillcolor="#f4f4f4", fontname="Liberation Serif", fontsize=15]; edge [fontname="Liberation Serif", fontsize=10]; rankdir=TB;
+ m [label="Мобильное приложение\niOS / Android"]; cog [label="Amazon Cognito\nрегистрация, токены"]; api [label="API Gateway\nHTTP API"]; l [label="AWS Lambda\nCRUD заметок, синхронизация"];
+ ddb [label="DynamoDB\nзаметки, версии", shape=cylinder]; s3 [label="S3\nвложения", shape=cylinder]; cf [label="CloudFront"]; bk [label="AWS Backup\nPITR DynamoDB,\nверсионирование S3"]; cw [label="CloudWatch\nметрики, алерты"];
+ m -> cog [label="вход"]; m -> api [label="HTTPS + JWT"]; api -> l; l -> ddb; l -> s3 [label="presigned URL"]; m -> cf [label="вложения"]; cf -> s3; ddb -> bk [style=dashed]; s3 -> bk [style=dashed]; l -> cw [style=dashed]; }

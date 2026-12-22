@@ -1,0 +1,356 @@
+Практическая работа №1: Парсинг JSON и сохранение в реляционную СУБД
+
+Цель работы:
+
+1.  Изучить способы парсинга (анмаршаллинга) данных в формате JSON.
+
+2.  Написать утилиту на выбранном языке программирования, которая:
+
+  Скачивает данные по указанному URL в формате JSON.
+
+  Разбирает данные.
+
+  Сохраняет их в таблицу реляционной СУБД.
+
+  Ведет лог-файл с событиями.
+
+Задание:
+
+1.  Язык программирования: Java.
+
+2.  Библиотеки:
+
+    -   Для работы с JSON: Jackson или GSON.
+
+    -   Для работы с СУБД: JDBC.
+
+    -   Для HTTP-запросов: HttpURLConnection или Apache HttpClient.
+
+3.  СУБД: MySQL, PostgreSQL или любая другая реляционная СУБД.
+
+4.  Источник данных: Awesome JSON Datasets.
+
+Шаги выполнения:
+
+1. Подготовка проекта
+
+1.  Создайте Maven/Gradle проект (если используете Java).
+
+2.  Добавьте зависимости в pom.xml (для Maven):
+
+xml
+
+Copy
+
+<dependencies>
+
+<!-- Jackson для работы с JSON -->
+
+<dependency>
+
+<groupId>com.fasterxml.jackson.core</groupId>
+
+<artifactId>jackson-databind</artifactId>
+
+<version>2.13.3</version>
+
+</dependency>
+
+<!-- JDBC для работы с СУБД -->
+
+<dependency>
+
+<groupId>mysql</groupId>
+
+<artifactId>mysql-connector-java</artifactId>
+
+<version>8.0.28</version>
+
+</dependency>
+
+<!-- Логирование -->
+
+<dependency>
+
+<groupId>org.slf4j</groupId>
+
+<artifactId>slf4j-simple</artifactId>
+
+<version>1.7.36</version>
+
+</dependency>
+
+</dependencies>
+
+Run HTML
+
+2. Скачивание данных по URL
+
+Используем HttpURLConnection для скачивания JSON-данных.
+
+java
+
+Copy
+
+import java.io.BufferedReader;
+
+import java.io.InputStreamReader;
+
+import java.net.HttpURLConnection;
+
+import java.net.URL;
+
+public class JsonDownloader {
+
+public static String downloadJson(String url) throws Exception {
+
+URL obj = new URL(url);
+
+HttpURLConnection con = (HttpURLConnection) obj.openConnection();
+
+con.setRequestMethod("GET");
+
+int responseCode = con.getResponseCode();
+
+System.out.println("Response Code: " + responseCode);
+
+BufferedReader in = new BufferedReader(new
+InputStreamReader(con.getInputStream()));
+
+String inputLine;
+
+StringBuilder response = new StringBuilder();
+
+while ((inputLine = in.readLine()) != null) {
+
+response.append(inputLine);
+
+}
+
+in.close();
+
+return response.toString();
+
+}
+
+}
+
+3. Парсинг JSON
+
+Используем библиотеку Jackson для парсинга JSON.
+
+java
+
+Copy
+
+import com.fasterxml.jackson.databind.ObjectMapper;
+
+import java.util.List;
+
+public class JsonParser {
+
+public static List<MyDataModel> parseJson(String json) throws Exception
+{
+
+ObjectMapper mapper = new ObjectMapper();
+
+return mapper.readValue(json,
+mapper.getTypeFactory().constructCollectionType(List.class,
+MyDataModel.class));
+
+}
+
+}
+
+Пример модели данных:
+
+java
+
+Copy
+
+public class MyDataModel {
+
+private String id;
+
+private String name;
+
+private int age;
+
+// Геттеры и сеттеры
+
+}
+
+4. Сохранение данных в СУБД
+
+Используем JDBC для подключения к СУБД и вставки данных.
+
+java
+
+Copy
+
+import java.sql.Connection;
+
+import java.sql.DriverManager;
+
+import java.sql.PreparedStatement;
+
+public class DatabaseManager {
+
+private static final String URL =
+"jdbc:mysql://localhost:3306/mydatabase";
+
+private static final String USER = "root";
+
+private static final String PASSWORD = "password";
+
+public static void saveData(List<MyDataModel> dataList) throws Exception
+{
+
+Connection conn = DriverManager.getConnection(URL, USER, PASSWORD);
+
+String sql = "INSERT INTO my_table (id, name, age) VALUES (?, ?, ?)";
+
+PreparedStatement pstmt = conn.prepareStatement(sql);
+
+for (MyDataModel data : dataList) {
+
+pstmt.setString(1, data.getId());
+
+pstmt.setString(2, data.getName());
+
+pstmt.setInt(3, data.getAge());
+
+pstmt.executeUpdate();
+
+}
+
+pstmt.close();
+
+conn.close();
+
+}
+
+}
+
+5. Логирование
+
+Используем SLF4J для логирования.
+
+java
+
+Copy
+
+import org.slf4j.Logger;
+
+import org.slf4j.LoggerFactory;
+
+public class LoggerUtil {
+
+private static final Logger logger =
+LoggerFactory.getLogger(LoggerUtil.class);
+
+public static void log(String message) {
+
+logger.info(message);
+
+}
+
+}
+
+6. Основной класс
+
+Объединяем все компоненты.
+
+java
+
+Copy
+
+import java.util.List;
+
+public class Main {
+
+public static void main(String[] args) {
+
+try {
+
+LoggerUtil.log("Starting the application...");
+
+// Скачиваем JSON
+
+String jsonUrl = "https://api.example.com/data";
+
+String jsonData = JsonDownloader.downloadJson(jsonUrl);
+
+LoggerUtil.log("JSON data downloaded successfully.");
+
+// Парсим JSON
+
+List<MyDataModel> dataList = JsonParser.parseJson(jsonData);
+
+LoggerUtil.log("JSON data parsed successfully.");
+
+// Сохраняем данные в СУБД
+
+DatabaseManager.saveData(dataList);
+
+LoggerUtil.log("Data saved to the database successfully.");
+
+LoggerUtil.log("Application finished.");
+
+} catch (Exception e) {
+
+LoggerUtil.log("Error: " + e.getMessage());
+
+}
+
+}
+
+}
+
+7. Пример данных и таблицы
+
+Пример JSON:
+
+json
+
+Copy
+
+[
+
+{"id": "1", "name": "Alice", "age": 25},
+
+{"id": "2", "name": "Bob", "age": 30}
+
+]
+
+Таблица в СУБД:
+
+sql
+
+Copy
+
+CREATE TABLE my_table (
+
+id VARCHAR(50) PRIMARY KEY,
+
+name VARCHAR(100),
+
+age INT
+
+);
+
+8. Запуск и тестирование
+
+1.  Запустите программу.
+
+2.  Проверьте, что данные успешно сохранены в СУБД.
+
+3.  Проверьте лог-файл на наличие записей.
+
+9. Возможные улучшения
+
+1.  Добавьте обработку ошибок (например, если URL недоступен).
+
+2.  Реализуйте поддержку других форматов данных (XML, CSV).
+
+3.  Добавьте конфигурацию через файл (например, config.properties).

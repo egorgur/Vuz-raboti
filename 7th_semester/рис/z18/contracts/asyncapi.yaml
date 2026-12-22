@@ -1,0 +1,940 @@
+# AsyncAPI 3.0.0: события заказа платформы доставки еды (Kafka)
+asyncapi: 3.0.0
+info:
+  title: Food Delivery Order Events
+  version: 1.0.0
+  description: 'События жизненного цикла заказа платформы доставки еды.
+
+
+    Версионирование: версия схемы события передаётся в поле version и заголовке event_version. Совместимые изменения
+    (новые необязательные поля) не меняют версию, потребители игнорируют неизвестные поля. Несовместимые изменения
+    выпускаются в новом канале с суффиксом .v2 (например order.paid.v2); старый канал публикуется параллельно, пока
+    все потребители не перейдут.
+
+
+    Гарантии: at-least-once; ключ сообщения orderId, поэтому порядок событий одного заказа сохраняется в пределах
+    канала, но между разными каналами не гарантируется (потребитель сверяет статус по полю type и времени occurredAt);
+    потребители идемпотентны по messageId.'
+defaultContentType: application/json
+servers:
+  production:
+    host: kafka.food.example:9093
+    protocol: kafka-secure
+    description: Кластер Kafka, TLS + SASL/SCRAM
+    security:
+    - $ref: '#/components/securitySchemes/saslScram'
+  local:
+    host: 127.0.0.1:9092
+    protocol: kafka
+    description: Локальный брокер прототипа (KRaft)
+channels:
+  OrderCreated:
+    address: order.created
+    title: order.created
+    messages:
+      OrderCreated:
+        $ref: '#/components/messages/OrderCreated'
+    bindings:
+      kafka:
+        topic: order.created
+        partitions: 3
+        replicas: 3
+        bindingVersion: 0.5.0
+        topicConfiguration:
+          retention.ms: 604800000
+          cleanup.policy:
+          - delete
+  OrderPaid:
+    address: order.paid
+    title: order.paid
+    messages:
+      OrderPaid:
+        $ref: '#/components/messages/OrderPaid'
+    bindings:
+      kafka:
+        topic: order.paid
+        partitions: 3
+        replicas: 3
+        bindingVersion: 0.5.0
+        topicConfiguration:
+          retention.ms: 604800000
+          cleanup.policy:
+          - delete
+  OrderConfirmed:
+    address: order.confirmed
+    title: order.confirmed
+    messages:
+      OrderConfirmed:
+        $ref: '#/components/messages/OrderConfirmed'
+    bindings:
+      kafka:
+        topic: order.confirmed
+        partitions: 3
+        replicas: 3
+        bindingVersion: 0.5.0
+        topicConfiguration:
+          retention.ms: 604800000
+          cleanup.policy:
+          - delete
+  OrderRejected:
+    address: order.rejected
+    title: order.rejected
+    messages:
+      OrderRejected:
+        $ref: '#/components/messages/OrderRejected'
+    bindings:
+      kafka:
+        topic: order.rejected
+        partitions: 3
+        replicas: 3
+        bindingVersion: 0.5.0
+        topicConfiguration:
+          retention.ms: 604800000
+          cleanup.policy:
+          - delete
+  OrderCourierAssigned:
+    address: order.courier.assigned
+    title: order.courier.assigned
+    messages:
+      OrderCourierAssigned:
+        $ref: '#/components/messages/OrderCourierAssigned'
+    bindings:
+      kafka:
+        topic: order.courier.assigned
+        partitions: 3
+        replicas: 3
+        bindingVersion: 0.5.0
+        topicConfiguration:
+          retention.ms: 604800000
+          cleanup.policy:
+          - delete
+  OrderDelivered:
+    address: order.delivered
+    title: order.delivered
+    messages:
+      OrderDelivered:
+        $ref: '#/components/messages/OrderDelivered'
+    bindings:
+      kafka:
+        topic: order.delivered
+        partitions: 3
+        replicas: 3
+        bindingVersion: 0.5.0
+        topicConfiguration:
+          retention.ms: 604800000
+          cleanup.policy:
+          - delete
+  OrderCancelled:
+    address: order.cancelled
+    title: order.cancelled
+    messages:
+      OrderCancelled:
+        $ref: '#/components/messages/OrderCancelled'
+    bindings:
+      kafka:
+        topic: order.cancelled
+        partitions: 3
+        replicas: 3
+        bindingVersion: 0.5.0
+        topicConfiguration:
+          retention.ms: 604800000
+          cleanup.policy:
+          - delete
+  RestaurantDlq:
+    address: restaurant.dlq
+    title: restaurant.dlq
+    description: Сообщения из order.paid, которые restaurant-service не смог обработать за 3 попытки
+    messages:
+      DeadLetter:
+        $ref: '#/components/messages/DeadLetter'
+    bindings:
+      kafka:
+        topic: restaurant.dlq
+        partitions: 3
+        bindingVersion: 0.5.0
+  CourierDlq:
+    address: courier.dlq
+    title: courier.dlq
+    description: Сообщения из order.confirmed, которые courier-service не смог обработать за 3 попытки
+    messages:
+      DeadLetter:
+        $ref: '#/components/messages/DeadLetter'
+    bindings:
+      kafka:
+        topic: courier.dlq
+        partitions: 3
+        bindingVersion: 0.5.0
+  NotificationDlq:
+    address: notification.dlq
+    title: notification.dlq
+    description: Сообщения из order.*, которые notification-service не смог обработать за 3 попытки
+    messages:
+      DeadLetter:
+        $ref: '#/components/messages/DeadLetter'
+    bindings:
+      kafka:
+        topic: notification.dlq
+        partitions: 3
+        bindingVersion: 0.5.0
+operations:
+  orderSendOrderCreated:
+    action: send
+    title: order-service публикует order.created
+    channel:
+      $ref: '#/channels/OrderCreated'
+    messages:
+    - $ref: '#/channels/OrderCreated/messages/OrderCreated'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        clientId:
+          type: string
+          enum:
+          - order-service
+  notificationReceiveOrderCreated:
+    action: receive
+    title: notification-service получает order.created
+    channel:
+      $ref: '#/channels/OrderCreated'
+    messages:
+    - $ref: '#/channels/OrderCreated/messages/OrderCreated'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        groupId:
+          type: string
+          enum:
+          - notification-service
+  orderSendOrderPaid:
+    action: send
+    title: order-service публикует order.paid
+    channel:
+      $ref: '#/channels/OrderPaid'
+    messages:
+    - $ref: '#/channels/OrderPaid/messages/OrderPaid'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        clientId:
+          type: string
+          enum:
+          - order-service
+  restaurantReceiveOrderPaid:
+    action: receive
+    title: restaurant-service получает order.paid
+    channel:
+      $ref: '#/channels/OrderPaid'
+    messages:
+    - $ref: '#/channels/OrderPaid/messages/OrderPaid'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        groupId:
+          type: string
+          enum:
+          - restaurant-service
+  notificationReceiveOrderPaid:
+    action: receive
+    title: notification-service получает order.paid
+    channel:
+      $ref: '#/channels/OrderPaid'
+    messages:
+    - $ref: '#/channels/OrderPaid/messages/OrderPaid'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        groupId:
+          type: string
+          enum:
+          - notification-service
+  restaurantSendOrderConfirmed:
+    action: send
+    title: restaurant-service публикует order.confirmed
+    channel:
+      $ref: '#/channels/OrderConfirmed'
+    messages:
+    - $ref: '#/channels/OrderConfirmed/messages/OrderConfirmed'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        clientId:
+          type: string
+          enum:
+          - restaurant-service
+  orderReceiveOrderConfirmed:
+    action: receive
+    title: order-service получает order.confirmed
+    channel:
+      $ref: '#/channels/OrderConfirmed'
+    messages:
+    - $ref: '#/channels/OrderConfirmed/messages/OrderConfirmed'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        groupId:
+          type: string
+          enum:
+          - order-service
+  courierReceiveOrderConfirmed:
+    action: receive
+    title: courier-service получает order.confirmed
+    channel:
+      $ref: '#/channels/OrderConfirmed'
+    messages:
+    - $ref: '#/channels/OrderConfirmed/messages/OrderConfirmed'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        groupId:
+          type: string
+          enum:
+          - courier-service
+  notificationReceiveOrderConfirmed:
+    action: receive
+    title: notification-service получает order.confirmed
+    channel:
+      $ref: '#/channels/OrderConfirmed'
+    messages:
+    - $ref: '#/channels/OrderConfirmed/messages/OrderConfirmed'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        groupId:
+          type: string
+          enum:
+          - notification-service
+  restaurantSendOrderRejected:
+    action: send
+    title: restaurant-service публикует order.rejected
+    channel:
+      $ref: '#/channels/OrderRejected'
+    messages:
+    - $ref: '#/channels/OrderRejected/messages/OrderRejected'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        clientId:
+          type: string
+          enum:
+          - restaurant-service
+  orderReceiveOrderRejected:
+    action: receive
+    title: order-service получает order.rejected
+    channel:
+      $ref: '#/channels/OrderRejected'
+    messages:
+    - $ref: '#/channels/OrderRejected/messages/OrderRejected'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        groupId:
+          type: string
+          enum:
+          - order-service
+  notificationReceiveOrderRejected:
+    action: receive
+    title: notification-service получает order.rejected
+    channel:
+      $ref: '#/channels/OrderRejected'
+    messages:
+    - $ref: '#/channels/OrderRejected/messages/OrderRejected'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        groupId:
+          type: string
+          enum:
+          - notification-service
+  courierSendOrderCourierAssigned:
+    action: send
+    title: courier-service публикует order.courier.assigned
+    channel:
+      $ref: '#/channels/OrderCourierAssigned'
+    messages:
+    - $ref: '#/channels/OrderCourierAssigned/messages/OrderCourierAssigned'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        clientId:
+          type: string
+          enum:
+          - courier-service
+  orderReceiveOrderCourierAssigned:
+    action: receive
+    title: order-service получает order.courier.assigned
+    channel:
+      $ref: '#/channels/OrderCourierAssigned'
+    messages:
+    - $ref: '#/channels/OrderCourierAssigned/messages/OrderCourierAssigned'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        groupId:
+          type: string
+          enum:
+          - order-service
+  notificationReceiveOrderCourierAssigned:
+    action: receive
+    title: notification-service получает order.courier.assigned
+    channel:
+      $ref: '#/channels/OrderCourierAssigned'
+    messages:
+    - $ref: '#/channels/OrderCourierAssigned/messages/OrderCourierAssigned'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        groupId:
+          type: string
+          enum:
+          - notification-service
+  courierSendOrderDelivered:
+    action: send
+    title: courier-service публикует order.delivered
+    channel:
+      $ref: '#/channels/OrderDelivered'
+    messages:
+    - $ref: '#/channels/OrderDelivered/messages/OrderDelivered'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        clientId:
+          type: string
+          enum:
+          - courier-service
+  orderReceiveOrderDelivered:
+    action: receive
+    title: order-service получает order.delivered
+    channel:
+      $ref: '#/channels/OrderDelivered'
+    messages:
+    - $ref: '#/channels/OrderDelivered/messages/OrderDelivered'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        groupId:
+          type: string
+          enum:
+          - order-service
+  notificationReceiveOrderDelivered:
+    action: receive
+    title: notification-service получает order.delivered
+    channel:
+      $ref: '#/channels/OrderDelivered'
+    messages:
+    - $ref: '#/channels/OrderDelivered/messages/OrderDelivered'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        groupId:
+          type: string
+          enum:
+          - notification-service
+  orderSendOrderCancelled:
+    action: send
+    title: order-service публикует order.cancelled
+    channel:
+      $ref: '#/channels/OrderCancelled'
+    messages:
+    - $ref: '#/channels/OrderCancelled/messages/OrderCancelled'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        clientId:
+          type: string
+          enum:
+          - order-service
+  notificationReceiveOrderCancelled:
+    action: receive
+    title: notification-service получает order.cancelled
+    channel:
+      $ref: '#/channels/OrderCancelled'
+    messages:
+    - $ref: '#/channels/OrderCancelled/messages/OrderCancelled'
+    bindings:
+      kafka:
+        bindingVersion: 0.5.0
+        groupId:
+          type: string
+          enum:
+          - notification-service
+  restaurantSendDeadLetter:
+    action: send
+    channel:
+      $ref: '#/channels/RestaurantDlq'
+    messages:
+    - $ref: '#/channels/RestaurantDlq/messages/DeadLetter'
+  courierSendDeadLetter:
+    action: send
+    channel:
+      $ref: '#/channels/CourierDlq'
+    messages:
+    - $ref: '#/channels/CourierDlq/messages/DeadLetter'
+  notificationSendDeadLetter:
+    action: send
+    channel:
+      $ref: '#/channels/NotificationDlq'
+    messages:
+    - $ref: '#/channels/NotificationDlq/messages/DeadLetter'
+components:
+  schemas:
+    EventEnvelope:
+      type: object
+      description: Общий конверт всех событий заказа
+      required:
+      - messageId
+      - type
+      - version
+      - occurredAt
+      - producer
+      - correlationId
+      - orderId
+      - data
+      properties:
+        messageId:
+          type: string
+          format: uuid
+          description: Уникальный id сообщения, ключ идемпотентности потребителей
+        type:
+          type: string
+        version:
+          type: integer
+          const: 1
+          description: Версия схемы события
+        occurredAt:
+          type: string
+          format: date-time
+        producer:
+          type: string
+        correlationId:
+          type: string
+          description: Сквозной id из исходного HTTP-запроса
+        orderId:
+          type: string
+          pattern: ^ord_[0-9a-f]{12}$
+        data:
+          type: object
+    OrderItem:
+      type: object
+      required:
+      - sku
+      - name
+      - quantity
+      - price
+      properties:
+        sku:
+          type: string
+        name:
+          type: string
+        quantity:
+          type: integer
+          minimum: 1
+        price:
+          type: number
+          exclusiveMinimum: 0
+    OrderCreatedData:
+      type: object
+      required:
+      - customerId
+      - restaurantId
+      - items
+      - total
+      - currency
+      - deliveryAddress
+      properties:
+        customerId:
+          type: string
+        restaurantId:
+          type: string
+        items:
+          type: array
+          minItems: 1
+          items:
+            $ref: '#/components/schemas/OrderItem'
+        total:
+          type: number
+        currency:
+          type: string
+          enum:
+          - RUB
+        deliveryAddress:
+          type: string
+    OrderPaidData:
+      type: object
+      required:
+      - transactionId
+      - amount
+      - currency
+      - restaurantId
+      - items
+      properties:
+        transactionId:
+          type: string
+        amount:
+          type: number
+        currency:
+          type: string
+          enum:
+          - RUB
+        restaurantId:
+          type: string
+        items:
+          type: array
+          items:
+            $ref: '#/components/schemas/OrderItem'
+    OrderConfirmedData:
+      type: object
+      required:
+      - restaurantId
+      - estimatedReadyMinutes
+      properties:
+        restaurantId:
+          type: string
+        estimatedReadyMinutes:
+          type: integer
+          minimum: 1
+    OrderRejectedData:
+      type: object
+      required:
+      - restaurantId
+      - reason
+      properties:
+        restaurantId:
+          type: string
+        reason:
+          type: string
+          description: RESTAURANT_CLOSED или OUT_OF_STOCK:<sku,...>
+    CourierAssignedData:
+      type: object
+      required:
+      - courierId
+      - etaMinutes
+      properties:
+        courierId:
+          type: string
+        etaMinutes:
+          type: integer
+          minimum: 1
+    OrderDeliveredData:
+      type: object
+      required:
+      - courierId
+      properties:
+        courierId:
+          type: string
+    OrderCancelledData:
+      type: object
+      required:
+      - reason
+      - refunded
+      properties:
+        reason:
+          type: string
+          enum:
+          - CUSTOMER_CANCELLED
+          - RESTAURANT_REJECTED
+          - PAYMENT_DECLINED
+          - PAYMENT_ERROR
+        refunded:
+          type: boolean
+          description: Выполнен ли компенсирующий возврат средств
+    DeadLetterHeaders:
+      type: object
+      required:
+      - dlq_reason
+      - dlq_source_topic
+      - dlq_source_offset
+      - dlq_attempts
+      properties:
+        dlq_reason:
+          type: string
+        dlq_source_topic:
+          type: string
+        dlq_source_offset:
+          type: string
+        dlq_attempts:
+          type: string
+  messages:
+    OrderCreated:
+      name: OrderCreated
+      title: order.created
+      contentType: application/json
+      traits:
+      - $ref: '#/components/messageTraits/OrderEventTrait'
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            type:
+              const: order.created
+            data:
+              $ref: '#/components/schemas/OrderCreatedData'
+      examples:
+      - name: OrderCreatedExample
+        headers:
+          correlation_id: fc350872-1614-4419-bcf3-2316e7510313
+          message_id: a3f295f5-8577-4890-8467-7c0ae4919ab1
+          event_version: '1'
+        payload:
+          messageId: a3f295f5-8577-4890-8467-7c0ae4919ab1
+          type: order.created
+          version: 1
+          occurredAt: '2026-12-22T05:33:53.676Z'
+          producer: order-service
+          correlationId: fc350872-1614-4419-bcf3-2316e7510313
+          orderId: ord_974f2f4c07d6
+          data:
+            customerId: cust_ivan
+            restaurantId: rest_pizza_1
+            items:
+            - sku: sku_margherita
+              name: Пицца Маргарита
+              quantity: 2
+              price: 550.0
+            total: 1100.0
+            currency: RUB
+            deliveryAddress: Красноярск, ул. Киренского, 26
+    OrderPaid:
+      name: OrderPaid
+      title: order.paid
+      contentType: application/json
+      traits:
+      - $ref: '#/components/messageTraits/OrderEventTrait'
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            type:
+              const: order.paid
+            data:
+              $ref: '#/components/schemas/OrderPaidData'
+      examples:
+      - name: OrderPaidExample
+        headers:
+          correlation_id: fc350872-1614-4419-bcf3-2316e7510313
+          message_id: a3f295f5-8577-4890-8467-7c0ae4919ab1
+          event_version: '1'
+        payload:
+          messageId: a3f295f5-8577-4890-8467-7c0ae4919ab1
+          type: order.paid
+          version: 1
+          occurredAt: '2026-12-22T05:33:53.676Z'
+          producer: order-service
+          correlationId: fc350872-1614-4419-bcf3-2316e7510313
+          orderId: ord_974f2f4c07d6
+          data:
+            transactionId: txn_c0419d63d3d3
+            amount: 1100.0
+            currency: RUB
+            restaurantId: rest_pizza_1
+            items:
+            - sku: sku_margherita
+              name: Пицца Маргарита
+              quantity: 2
+              price: 550.0
+    OrderConfirmed:
+      name: OrderConfirmed
+      title: order.confirmed
+      contentType: application/json
+      traits:
+      - $ref: '#/components/messageTraits/OrderEventTrait'
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            type:
+              const: order.confirmed
+            data:
+              $ref: '#/components/schemas/OrderConfirmedData'
+      examples:
+      - name: OrderConfirmedExample
+        headers:
+          correlation_id: fc350872-1614-4419-bcf3-2316e7510313
+          message_id: a3f295f5-8577-4890-8467-7c0ae4919ab1
+          event_version: '1'
+        payload:
+          messageId: a3f295f5-8577-4890-8467-7c0ae4919ab1
+          type: order.confirmed
+          version: 1
+          occurredAt: '2026-12-22T05:33:53.676Z'
+          producer: restaurant-service
+          correlationId: fc350872-1614-4419-bcf3-2316e7510313
+          orderId: ord_974f2f4c07d6
+          data:
+            restaurantId: rest_pizza_1
+            estimatedReadyMinutes: 16
+    OrderRejected:
+      name: OrderRejected
+      title: order.rejected
+      contentType: application/json
+      traits:
+      - $ref: '#/components/messageTraits/OrderEventTrait'
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            type:
+              const: order.rejected
+            data:
+              $ref: '#/components/schemas/OrderRejectedData'
+      examples:
+      - name: OrderRejectedExample
+        headers:
+          correlation_id: fc350872-1614-4419-bcf3-2316e7510313
+          message_id: a3f295f5-8577-4890-8467-7c0ae4919ab1
+          event_version: '1'
+        payload:
+          messageId: a3f295f5-8577-4890-8467-7c0ae4919ab1
+          type: order.rejected
+          version: 1
+          occurredAt: '2026-12-22T05:33:53.676Z'
+          producer: restaurant-service
+          correlationId: fc350872-1614-4419-bcf3-2316e7510313
+          orderId: ord_974f2f4c07d6
+          data:
+            restaurantId: rest_closed
+            reason: RESTAURANT_CLOSED
+    OrderCourierAssigned:
+      name: OrderCourierAssigned
+      title: order.courier.assigned
+      contentType: application/json
+      traits:
+      - $ref: '#/components/messageTraits/OrderEventTrait'
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            type:
+              const: order.courier.assigned
+            data:
+              $ref: '#/components/schemas/CourierAssignedData'
+      examples:
+      - name: OrderCourierAssignedExample
+        headers:
+          correlation_id: fc350872-1614-4419-bcf3-2316e7510313
+          message_id: a3f295f5-8577-4890-8467-7c0ae4919ab1
+          event_version: '1'
+        payload:
+          messageId: a3f295f5-8577-4890-8467-7c0ae4919ab1
+          type: order.courier.assigned
+          version: 1
+          occurredAt: '2026-12-22T05:33:53.676Z'
+          producer: courier-service
+          correlationId: fc350872-1614-4419-bcf3-2316e7510313
+          orderId: ord_974f2f4c07d6
+          data:
+            courierId: cour_017
+            etaMinutes: 25
+    OrderDelivered:
+      name: OrderDelivered
+      title: order.delivered
+      contentType: application/json
+      traits:
+      - $ref: '#/components/messageTraits/OrderEventTrait'
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            type:
+              const: order.delivered
+            data:
+              $ref: '#/components/schemas/OrderDeliveredData'
+      examples:
+      - name: OrderDeliveredExample
+        headers:
+          correlation_id: fc350872-1614-4419-bcf3-2316e7510313
+          message_id: a3f295f5-8577-4890-8467-7c0ae4919ab1
+          event_version: '1'
+        payload:
+          messageId: a3f295f5-8577-4890-8467-7c0ae4919ab1
+          type: order.delivered
+          version: 1
+          occurredAt: '2026-12-22T05:33:53.676Z'
+          producer: courier-service
+          correlationId: fc350872-1614-4419-bcf3-2316e7510313
+          orderId: ord_974f2f4c07d6
+          data:
+            courierId: cour_017
+    OrderCancelled:
+      name: OrderCancelled
+      title: order.cancelled
+      contentType: application/json
+      traits:
+      - $ref: '#/components/messageTraits/OrderEventTrait'
+      payload:
+        allOf:
+        - $ref: '#/components/schemas/EventEnvelope'
+        - type: object
+          properties:
+            type:
+              const: order.cancelled
+            data:
+              $ref: '#/components/schemas/OrderCancelledData'
+      examples:
+      - name: OrderCancelledExample
+        headers:
+          correlation_id: fc350872-1614-4419-bcf3-2316e7510313
+          message_id: a3f295f5-8577-4890-8467-7c0ae4919ab1
+          event_version: '1'
+        payload:
+          messageId: a3f295f5-8577-4890-8467-7c0ae4919ab1
+          type: order.cancelled
+          version: 1
+          occurredAt: '2026-12-22T05:33:53.676Z'
+          producer: order-service
+          correlationId: fc350872-1614-4419-bcf3-2316e7510313
+          orderId: ord_974f2f4c07d6
+          data:
+            reason: RESTAURANT_REJECTED
+            refunded: true
+    DeadLetter:
+      name: DeadLetter
+      title: Dead letter
+      contentType: application/octet-stream
+      summary: Исходное сообщение без изменений; причина и источник в заголовках
+      headers:
+        $ref: '#/components/schemas/DeadLetterHeaders'
+      payload:
+        type: string
+        description: Исходные байты сообщения
+      examples:
+      - name: PoisonMessage
+        headers:
+          dlq_reason: 'Expecting value: line 1 column 1 (char 0)'
+          dlq_source_topic: order.paid
+          dlq_source_offset: '42'
+          dlq_attempts: '3'
+        payload: not-a-json
+  messageTraits:
+    OrderEventTrait:
+      headers:
+        type: object
+        required:
+        - correlation_id
+        - message_id
+        - event_version
+        properties:
+          correlation_id:
+            type: string
+          message_id:
+            type: string
+            format: uuid
+          event_version:
+            type: string
+            enum:
+            - '1'
+      bindings:
+        kafka:
+          key:
+            type: string
+            description: 'orderId: все события заказа в одной партиции'
+          bindingVersion: 0.5.0
+  securitySchemes:
+    saslScram:
+      type: scramSha512
+      description: SASL/SCRAM-SHA-512 поверх TLS

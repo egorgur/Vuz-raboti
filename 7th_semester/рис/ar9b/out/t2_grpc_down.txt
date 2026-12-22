@@ -1,0 +1,2 @@
+$ python grpc_client.py World   # сервер остановлен
+RPC error: UNAVAILABLE: failed to connect to all addresses; last error: UNKNOWN: ipv4:127.0.0.1:50051: Failed to connect to remote host: Connection refused

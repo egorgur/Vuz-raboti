@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8"><title>Library API – Swagger UI</title>
+<link rel="stylesheet" href="swagger-ui.css">
+<style>body{margin:0} .hide{display:none!important}</style></head>
+<body><div id="ui"></div>
+<script src="swagger-ui-bundle.js"></script>
+<script>
+// Сценарий задаётся в адресе: ?op=<operationId>&p.genre=Fantasy&... ; без op показывается обзор.
+const q = new URLSearchParams(location.search);
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function setVal(el, v) {
+  const proto = el.tagName === 'TEXTAREA' ? HTMLTextAreaElement.prototype : HTMLInputElement.prototype;
+  Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, v);
+  el.dispatchEvent(new Event('input', {bubbles: true}));
+  el.dispatchEvent(new Event('change', {bubbles: true}));
+}
+async function run() {
+  const op = q.get('op');
+  if (q.get('models')) {
+    document.querySelectorAll('.opblock-tag-section, .information-container, .scheme-container').forEach(e => e.classList.add('hide'));
+    for (const m of document.querySelectorAll('.models .model-container .model-box-control')) { m.click(); await sleep(150); }
+    for (const b of document.querySelectorAll('.models .model-toggle.collapsed')) { b.click(); await sleep(150); }
+    return;
+  }
+  if (!op) return;
+  const block = [...document.querySelectorAll('.opblock')].find(b => b.id.endsWith('-' + op));
+  document.querySelectorAll('.opblock, .opblock-tag, .information-container, .models').forEach(e => { if (e !== block) e.classList.add('hide'); });
+  block.querySelector('.opblock-summary-control, .opblock-summary').click(); await sleep(400);
+  block.querySelector('.try-out__btn').click(); await sleep(1500);
+  for (const [k, v] of q) {
+    if (!k.startsWith('p.')) continue;
+    const row = block.querySelector(`tr[data-param-name="${k.slice(2)}"]`);
+    const inp = row.querySelector('input'); inp.focus(); setVal(inp, v); inp.blur(); await sleep(600);
+  }
+  if (q.get('body')) { setVal(block.querySelector('textarea.body-param__text'), q.get('body')); await sleep(200); }
+  block.querySelector('.execute').click();
+  await sleep(1500);
+  if (q.get('scroll')) window.scrollTo(0, block.querySelector(q.get('scroll')).getBoundingClientRect().top + scrollY - 10);
+}
+SwaggerUIBundle({url: 'http://127.0.0.1:3000/library-openapi.yaml', dom_id: '#ui', deepLinking: false,
+  defaultModelsExpandDepth: 1, onComplete: () => setTimeout(run, 300)});
+</script></body></html>

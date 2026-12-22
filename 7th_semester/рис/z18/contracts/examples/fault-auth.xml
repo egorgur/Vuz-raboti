@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:b="http://bank.example/payments/v1">
+  <soap:Body>
+    <soap:Fault>
+      <faultcode>soap:Client</faultcode>
+      <faultstring>Authentication failed</faultstring>
+      <detail>
+        <b:PaymentFault><b:code>AUTH_FAILED</b:code><b:message>bad username or password digest</b:message><b:retryable>false</b:retryable></b:PaymentFault>
+      </detail>
+    </soap:Fault>
+  </soap:Body>
+</soap:Envelope>

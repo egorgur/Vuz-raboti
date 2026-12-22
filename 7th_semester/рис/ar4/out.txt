@@ -1,0 +1,60 @@
+== 2.1 Content-Based Router
+   120000 ₽ -> vip
+    75000 ₽ -> large
+    30000 ₽ -> standard
+   100000 ₽ -> large
+    50000 ₽ -> large
+== 2.2 Recipient List
+  обычный: ['warehouse', 'accounting', 'logistics', 'email:customer']
+  VIP:     ['warehouse', 'accounting', 'logistics', 'email:customer', 'manager:m-17']
+== 3.1 Message Translator
+--- JSON
+{"orderId": "ORD-001", "customer": "Иван Петров", "total": 5000}
+== 3.2 Content Enricher
+--- обогащённый
+{"orderId": "ORD-001", "customerId": 123, "customerName": "Иван Петров", "customerEmail": "ivan@example.com", "total": 5000}
+== 3.3 Normalizer
+--- {"client_name": "Иван", "client_phone": "+79990001122"}
+{"name": "Иван", "phone": "+79990001122", "source": "CRM-A"}
+--- {"name": "Иван", "phone": "89990001122"}
+{"name": "Иван", "phone": "+79990001122", "source": "CRM-B"}
+--- {"fullName": "Иван", "contact": {"type": "phone", "value": "+79990001122"}}
+{"name": "Иван", "phone": "+79990001122", "source": "CRM-C"}
+== 4.1 Splitter
+--- часть
+{"orderId": "ORD-001", "seq": 1, "size": 3, "productId": "P100", "qty": 2}
+--- часть
+{"orderId": "ORD-001", "seq": 2, "size": 3, "productId": "P200", "qty": 1}
+--- часть
+{"orderId": "ORD-001", "seq": 3, "size": 3, "productId": "P300", "qty": 5}
+== 4.2 Aggregator (результаты приходят в другом порядке, один дубль)
+  принят P300 -> группа не полна
+  принят P100 -> группа не полна
+  принят P100 -> группа не полна
+  принят P200 -> готово
+--- итог
+{"orderId": "ORD-001", "allAvailable": false, "items": [{"productId": "P100", "available": true}, {"productId": "P200", "available": false}, {"productId": "P300", "available": true}]}
+== 4.3 Resequencer
+  пришло seq=3 -> выпущено []
+  пришло seq=1 -> выпущено ['Первое']
+  пришло seq=4 -> выпущено []
+  пришло seq=2 -> выпущено ['Второе', 'Третье', 'Четвёртое']
+== 5 Конвейер
+--- 1-2 Normalizer -> канонический заказ
+{"orderId": "ORD-777", "customerId": 123, "type": "Regular", "items": [{"productId": "P100", "qty": 2, "price": 45000.0}, {"productId": "P200", "qty": 1, "price": 15000.0}, {"productId": "P300", "qty": 5, "price": 1200.0}]}
+--- 3 Content-Based Router
+сумма 111000 -> канал vip
+--- 4 Splitter
+3 сообщения с orderId=ORD-777, size=3
+--- 5 Content Enricher
+{"orderId": "ORD-777", "seq": 1, "size": 3, "productId": "P100", "qty": 2, "price": 45000.0, "inStock": 10, "available": true}
+--- 5 Content Enricher
+{"orderId": "ORD-777", "seq": 2, "size": 3, "productId": "P200", "qty": 1, "price": 15000.0, "inStock": 0, "available": false}
+--- 5 Content Enricher
+{"orderId": "ORD-777", "seq": 3, "size": 3, "productId": "P300", "qty": 5, "price": 1200.0, "inStock": 7, "available": true}
+--- 6 Aggregator
+{"orderId": "ORD-777", "allAvailable": false, "items": [{"productId": "P100", "available": true}, {"productId": "P200", "available": false}, {"productId": "P300", "available": true}]}
+--- 7 Message Translator -> формат клиента
+{"order": "ORD-777", "status": "PARTIAL", "missing": ["P200"], "sum": 111000.0}
+--- 8 Recipient List
+["warehouse", "accounting", "logistics", "email:customer", "manager:на-дежурстве"]

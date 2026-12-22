@@ -1,0 +1,13 @@
+$ python rpc_client.py
+[client] очередь ответов: amq.gen-x67TcBqyWC2O_AbKoGVxkg
+[client] len('Hello') -> 5  за 1.0 мс
+[client] len('Брокеры сообщений') -> 17  за 0.9 мс
+[client] len('RPC через RabbitMQ') -> 18  за 0.7 мс
+$ python rpc_client.py "Kafka" "RabbitMQ" "Привет, мир!"
+[client] очередь ответов: amq.gen-Ft0NMTwDs6DZ9kEB_kIJCg
+[client] len('Kafka') -> 5  за 0.9 мс
+[client] len('RabbitMQ') -> 8  за 0.7 мс
+[client] len('Привет, мир!') -> 12  за 0.6 мс
+$ rabbitmqctl list_queues name messages consumers exclusive
+name	messages	consumers	exclusive
+rpc_queue	0	1	false

@@ -1,0 +1,14 @@
+Коллекция: РИС 16-2 reqres.in   (Postman Collection v2.1)
+Переменная baseUrl = https://reqres.in/api
+Общие тесты коллекции: 2
+■ 1 Главная страница /api/users
+   GET  {{baseUrl}}/users            тестов: 6
+   POST {{baseUrl}}/users            тестов: 4
+        тело: {"name": "Иван Петров","job": "тестировщик"}
+■ 2 Вторая страница /api/users?page=2
+   GET  {{baseUrl}}/users?page=2     тестов: 6
+   POST {{baseUrl}}/users?page=2     тестов: 4
+        тело: {"name": "Анна Смирнова","job": "аналитик"}
+■ 3 Негативные проверки
+   GET  {{baseUrl}}/users/23         тестов: 1
+   GET  {{baseUrl}}/users?page=3     тестов: 2

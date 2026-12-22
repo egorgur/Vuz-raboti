@@ -1,0 +1,5 @@
+$ python grpc_client.py
+Greeter client received: Hello, World!  (1.9 мс)
+Greeter client received: Hello, Иван!  (0.8 мс)
+RPC error: INVALID_ARGUMENT: name is empty
+размер запроса в Protobuf: 7 байт: b'\n\x05World'

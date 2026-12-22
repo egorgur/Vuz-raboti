@@ -1,0 +1,28 @@
+sequenceDiagram
+  autonumber
+  participant C as Клиент
+  participant G as API Gateway
+  participant O as Order Service
+  participant B as Банк (SOAP)
+  participant K as Kafka
+  participant R as Restaurant
+  participant D as Courier
+  participant N as Notification
+  C->>G: POST /api/v1/orders (JWT, Idempotency-Key)
+  G->>G: проверка JWT, rate limit, X-Correlation-ID
+  G->>O: POST /api/v1/orders
+  O->>O: BEGIN: order CREATED + outbox order.created + ключ идемпотентности: COMMIT
+  O->>B: Charge (WS-Security, тайм-аут 2 с)
+  B-->>O: ChargeResponse APPROVED
+  O->>O: BEGIN: PAID + outbox order.paid: COMMIT
+  O-->>G: 201 Created (status PAID)
+  G-->>C: 201 Created, Location
+  O-)K: outbox relay: order.created, order.paid
+  K-)N: order.created, order.paid
+  K-)R: order.paid
+  R-)K: order.confirmed (ручной commit после публикации)
+  K-)O: order.confirmed -> CONFIRMED
+  K-)D: order.confirmed
+  D-)K: order.courier.assigned, затем order.delivered
+  K-)O: COURIER_ASSIGNED -> DELIVERED
+  K-)N: уведомления клиенту по каждому событию

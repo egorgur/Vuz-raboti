@@ -1,0 +1,23 @@
+sequenceDiagram
+  autonumber
+  participant O as Order Service
+  participant B as Банк (SOAP)
+  participant K as Kafka
+  participant R as Restaurant
+  participant N as Notification
+  Note over O,B: Шаг 1 Saga: оплата выполнена (PAID)
+  O-)K: order.paid
+  K-)R: order.paid
+  R->>R: ресторан закрыт / нет позиции
+  R-)K: order.rejected (reason)
+  K-)O: order.rejected
+  Note over O,B: Компенсация шага 1
+  O->>B: Refund(transactionId, idempotencyKey)
+  B-->>O: RefundResponse REFUNDED
+  O->>O: BEGIN: CANCELLED + outbox order.cancelled: COMMIT
+  O-)K: order.cancelled (refunded = true)
+  K-)N: уведомление клиенту об отмене
+  alt банк недоступен при компенсации
+    O->>O: исключение, offset не фиксируется
+    K-)O: повторная доставка order.rejected, Refund повторяется с тем же ключом
+  end

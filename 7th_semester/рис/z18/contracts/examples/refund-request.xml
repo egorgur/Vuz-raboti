@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:b="http://bank.example/payments/v1">
+  <soap:Header>
+    <wsse:Security soap:mustUnderstand="1" xmlns:wsse="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext-1.0.xsd" xmlns:wsu="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd">
+      <wsu:Timestamp><wsu:Created>2026-12-22T05:38:35.645Z</wsu:Created><wsu:Expires>2026-12-22T05:43:35.645Z</wsu:Expires></wsu:Timestamp>
+      <wsse:UsernameToken>
+        <wsse:Username>food-platform</wsse:Username>
+        <wsse:Password Type="http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0#PasswordDigest">V2u4gIBO3LiXkrRacqJ+3pypkXU=</wsse:Password>
+        <wsse:Nonce>0zvDhwoTlAcdiBrvWwqyog==</wsse:Nonce>
+        <wsu:Created>2026-12-22T05:38:35.645Z</wsu:Created>
+      </wsse:UsernameToken>
+    </wsse:Security>
+  </soap:Header>
+  <soap:Body>
+    <b:RefundRequest><b:transactionId>txn_38d55cc61c4a</b:transactionId><b:amount>1100.00</b:amount><b:reason>restaurant rejected: RESTAURANT_CLOSED</b:reason><b:idempotencyKey>refund-ord_f3e7e48ec248</b:idempotencyKey></b:RefundRequest>
+  </soap:Body>
+</soap:Envelope>

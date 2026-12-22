@@ -1,0 +1,104 @@
+S1. Основной сценарий: создание, оплата, Saga ресторан -> курьер -> доставка
+POST /orders -> 201 за 86 мс; Location: /api/v1/orders/ord_54809aa2088d
+   id=ord_54809aa2088d, status=PAID, transactionId=txn_7bf7531a45dd, total=1100.0
+   X-Correlation-ID: c1797b3a-e261-474d-b5be-36462f37038d
+GET /orders/ord_54809aa2088d -> 200: id=ord_54809aa2088d, status=DELIVERED, transactionId=txn_7bf7531a45dd, courierId=cour_017
+События заказа (журнал Notification Service):
+   05:41:05.061  order.paid  corr=c1797b3a
+   05:41:05.028  order.created  corr=c1797b3a
+   05:41:09.129  order.confirmed  corr=c1797b3a
+   05:41:09.131  order.courier.assigned  corr=c1797b3a
+   05:41:11.170  order.delivered  corr=c1797b3a
+S2. Идемпотентность POST /orders по Idempotency-Key
+повтор с тем же ключом и телом -> 201, Idempotent-Replayed: true, id=ord_54809aa2088d (тот же: True), 18 мс
+тот же ключ, другое тело (quantity=5) -> 409: Conflict: Idempotency-Key was already used with another body
+заказов с id ord_54809aa2088d в БД: 1; всего заказов в БД: 1
+S3. Ошибки в формате RFC 7807 (application/problem+json)
+без токена                       -> 401 application/problem+json Unauthorized: Bearer token is required
+просроченный токен               -> 401 application/problem+json Unauthorized: invalid token: token expired
+подделанная подпись              -> 401 application/problem+json Unauthorized: invalid token: bad signature
+scope только orders:read         -> 403 application/problem+json Forbidden: scope orders:write is required
+нет Idempotency-Key              -> 400 application/problem+json Bad Request: header Idempotency-Key (8-64 chars) is required
+тело не JSON                     -> 400 application/problem+json Bad Request: request body is not a valid JSON object
+quantity=0, плохой токен карты   -> 422 application/problem+json Validation Failed: order data violates business rules
+                                    items.0.quantity: Input should be greater than or equal to 1
+                                    paymentToken: String should match pattern '^tok_[A-Za-z0-9]{8,32}$'
+несуществующий заказ             -> 404 application/problem+json Not Found: order ord_000000000000 not found
+отмена доставленного             -> 409 application/problem+json Conflict: order in status DELIVERED cannot be cancelled
+S4. Rate limiting в API Gateway (token bucket: 5 запросов/с, всплеск 10)
+15 запросов подряд: 200 200 200 200 200 200 200 200 200 200 200 429 429 429 429
+200: 11, 429: 4
+ответ 429: Retry-After=1, X-RateLimit-Limit=10, Too Many Requests: limit 5 req/s, burst 10
+через 1,2 с -> 200
+S5. Банк недоступен: Retry -> Circuit Breaker -> fallback PAYMENT_PENDING -> дооплата
+POST /orders #1 -> 202 PAYMENT_PENDING    611 мс   bank_circuit_state 0
+POST /orders #2 -> 202 PAYMENT_PENDING    732 мс   bank_circuit_state 0
+POST /orders #3 -> 202 PAYMENT_PENDING    660 мс   bank_circuit_state 1
+POST /orders #4 -> 202 PAYMENT_PENDING     42 мс   bank_circuit_state 1
+вызовы банка: op=Charge,result=fault = 12; op=Charge,result=ok = 1
+банк восстановлен; ждём фоновую дооплату (reset_timeout 5 с)...
+через 11.7 с статусы: DELIVERED, DELIVERED, DELIVERED, DELIVERED; bank_circuit_state 0
+S6. Банк отвечает дольше тайм-аута (2 с)
+POST /orders -> 202 PAYMENT_PENDING за 6.7 с (3 попытки по 2 с + паузы, затем fallback)
+после восстановления: DELIVERED
+S7. Saga: ресторан отклоняет оплаченный заказ -> компенсация (Refund) -> order.cancelled
+POST /orders (rest_closed) -> 201 PAID, txn_82923e72bc8b
+итог: status=CANCELLED, cancelReason=restaurant rejected: RESTAURANT_CLOSED
+   05:41:38.828  order.created  corr=8890777b
+   05:41:38.850  order.paid  corr=8890777b
+   05:41:39.949  order.rejected  corr=8890777b
+   05:41:39.971  order.cancelled  corr=8890777b
+   банк: Charge ord_5c3017c3f063 1100.00 RUB -> txn_82923e72bc8b
+   банк: Refund txn_82923e72bc8b 1100.00 RUB
+Отмена клиентом оплаченного заказа:
+POST /orders/ord_e267c3997ac3/cancel -> 200: id=ord_e267c3997ac3, status=CANCELLED, transactionId=txn_06a81604483d, cancelReason=cancelled by customer
+повторная отмена -> 409: Conflict: order in status CANCELLED cannot be cancelled
+   курьер: order already cancelled, courier not assigned
+S8. Ручной ack, retry, DLQ и идемпотентность потребителей
+в order.paid отправлено битое сообщение 'not-a-json{'
+в order.paid повторно отправлено событие заказа ord_54809aa2088d (тот же messageId)
+   restaurant 05:41:44.135 WARNING attempt 1/3 failed: Expecting value: line 1 column 1 (char 0); retry in 0.2s
+   restaurant 05:41:44.335 WARNING attempt 2/3 failed: Expecting value: line 1 column 1 (char 0); retry in 0.4s
+   restaurant 05:41:44.735 WARNING attempt 3/3 failed: Expecting value: line 1 column 1 (char 0); retry in 0.8s
+   restaurant 05:41:45.537 ERROR   moved to restaurant.dlq after 3 attempts: Expecting value: line 1 column 1 (char
+   restaurant 05:41:47.298 INFO    duplicate message skipped
+restaurant.dlq: value='not-a-json{'
+   dlq_reason = Expecting value: line 1 column 1 (char 0)
+   dlq_source_topic = order.paid
+   dlq_source_offset = 3
+   dlq_attempts = 3
+уведомлений «оплачен» по заказу ord_54809aa2088d: 1 (дубль не отправлен повторно)
+S9. Наблюдаемость: /health, /metrics, сквозной correlation ID
+GET /health -> {"status": "UP", "checks": {"database": "up", "outboxRelay": "up", "eventConsumer": "up", "bankCircuit": "CLOSED"}}
+   bank_circuit_state 0
+   http_requests_total{method="POST",path="/api/v1/orders",status="201"} 4
+   http_requests_total{method="POST",path="/api/v1/orders",status="202"} 5
+   http_requests_total{method="POST",path="/api/v1/orders",status="400"} 2
+   http_requests_total{method="POST",path="/api/v1/orders",status="409"} 1
+   http_requests_total{method="POST",path="/api/v1/orders",status="422"} 1
+   idempotent_replays_total 1
+   orders_by_status{status="CANCELLED"} 2
+   orders_by_status{status="CONFIRMED"} 0
+   orders_by_status{status="COURIER_ASSIGNED"} 0
+   orders_by_status{status="CREATED"} 0
+   orders_by_status{status="DELIVERED"} 6
+   orders_by_status{status="PAID"} 0
+   orders_by_status{status="PAYMENT_PENDING"} 0
+   orders_created_total 8
+   outbox_pending_events 0
+   outbox_published_total{topic="order.cancelled"} 2
+   outbox_published_total{topic="order.created"} 8
+   outbox_published_total{topic="order.paid"} 8
+05:41:54.555 gateway    POST /api/v1/orders -> 201 47ms sub=cust_ivan
+05:41:54.516 order      order created total=1100.00
+05:41:54.629 order      published order.created
+05:41:54.636 order      published order.paid
+05:41:55.631 restaurant confirmed, ready in 16 min
+05:41:55.684 courier    courier cour_017 assigned
+05:41:57.685 courier    delivered
+05:41:54.642 notify     notified: Заказ ord_24a11ebe6498 принят
+05:41:54.661 notify     notified: Заказ ord_24a11ebe6498 оплачен
+05:41:55.684 notify     notified: Ресторан готовит заказ ord_24a11ebe6498
+05:41:55.711 notify     notified: Курьер назначен на заказ ord_24a11ebe6498
+05:41:57.711 notify     notified: Заказ ord_24a11ebe6498 доставлен
+done

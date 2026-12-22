@@ -1,0 +1,18 @@
+$ python rabbit_producer.py
+отправлено: Hello RabbitMQ! #1
+отправлено: Hello RabbitMQ! #2
+отправлено: Hello RabbitMQ! #3
+отправлено: Hello RabbitMQ! #4
+отправлено: Hello RabbitMQ! #5
+$ rabbitmqctl list_queues name messages
+name	messages
+test_queue	5
+$ python rabbit_consumer.py
+получено: Hello RabbitMQ! #1  (delivery_tag=1)
+получено: Hello RabbitMQ! #2  (delivery_tag=2)
+получено: Hello RabbitMQ! #3  (delivery_tag=3)
+получено: Hello RabbitMQ! #4  (delivery_tag=4)
+получено: Hello RabbitMQ! #5  (delivery_tag=5)
+$ rabbitmqctl list_queues name messages
+name	messages
+test_queue	0

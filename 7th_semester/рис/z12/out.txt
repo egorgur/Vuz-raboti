@@ -1,0 +1,6 @@
+grades.openapi.yaml: OpenAPI 3.0.3 корректен
+корректное событие: ошибок нет
+  отклонено: (корень): 'closedAt' is a required property
+  отклонено: grades/0/result: 'отл' is not one of ['5', '4', '3', '2', 'зачтено', 'не зачтено', 'неявка']
+  отклонено: grades/1/studentId: '12345' does not match '^\\d{9}$'
+  отклонено: version: 0 is less than the minimum of 1

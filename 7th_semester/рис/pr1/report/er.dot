@@ -1,0 +1,32 @@
+digraph ER {
+  graph [rankdir=LR, fontname="Times New Roman", nodesep=0.4, ranksep=1.0];
+  node  [shape=plaintext, fontname="Times New Roman", fontsize=12];
+  edge  [arrowhead=crow, arrowtail=none, dir=both, fontname="Times New Roman"];
+  pokemon [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3">
+    <tr><td bgcolor="#dddddd"><b>pokemon</b></td></tr>
+    <tr><td align="left">PK id INTEGER</td></tr>
+    <tr><td align="left">num CHAR(3) UNIQUE</td></tr>
+    <tr><td align="left">name VARCHAR(50)</td></tr>
+    <tr><td align="left">img_url VARCHAR(200)</td></tr>
+    <tr><td align="left">height_m DECIMAL(5,2)</td></tr>
+    <tr><td align="left">weight_kg DECIMAL(6,1)</td></tr>
+    <tr><td align="left">candy VARCHAR(50)</td></tr>
+    <tr><td align="left">candy_count INTEGER</td></tr>
+    <tr><td align="left">egg VARCHAR(20)</td></tr>
+    <tr><td align="left">spawn_chance DECIMAL(6,3)</td></tr>
+    <tr><td align="left">avg_spawns DECIMAL(8,1)</td></tr>
+    <tr><td align="left">spawn_time VARCHAR(5)</td></tr></table>>];
+  t [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3">
+    <tr><td bgcolor="#dddddd"><b>pokemon_type</b></td></tr>
+    <tr><td align="left">PK, FK pokemon_id</td></tr><tr><td align="left">PK type_name</td></tr></table>>];
+  w [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3">
+    <tr><td bgcolor="#dddddd"><b>pokemon_weakness</b></td></tr>
+    <tr><td align="left">PK, FK pokemon_id</td></tr><tr><td align="left">PK type_name</td></tr></table>>];
+  m [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3">
+    <tr><td bgcolor="#dddddd"><b>pokemon_multiplier</b></td></tr>
+    <tr><td align="left">PK, FK pokemon_id</td></tr><tr><td align="left">PK position</td></tr><tr><td align="left">value DECIMAL(5,2)</td></tr></table>>];
+  e [label=<<table border="0" cellborder="1" cellspacing="0" cellpadding="3">
+    <tr><td bgcolor="#dddddd"><b>pokemon_evolution</b></td></tr>
+    <tr><td align="left">PK, FK pokemon_id</td></tr><tr><td align="left">PK direction (prev/next)</td></tr><tr><td align="left">PK position</td></tr><tr><td align="left">target_num CHAR(3)</td></tr></table>>];
+  pokemon -> t; pokemon -> w; pokemon -> m; pokemon -> e;
+}

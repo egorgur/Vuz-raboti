@@ -1,0 +1,6 @@
+digraph O { graph [fontname="Liberation Serif", nodesep=0.35, ranksep=0.55]; node [shape=box, style="rounded,filled", fillcolor="#f4f4f4", fontname="Liberation Serif", fontsize=15]; edge [fontname="Liberation Serif", fontsize=10]; rankdir=TB;
+ c [label="Клиенты"]; cdn [label="CDN\nстатика"]; lb [label="Nginx\nбалансировщик"];
+ subgraph cluster_a { label="Пул серверов приложения"; fontname="Liberation Serif"; a1 [label="PHP-FPM 1"]; a2 [label="PHP-FPM 2"]; }
+ auth [label="Сервис аутентификации\nJWT"]; r [label="Redis\nкэш, сессии"];
+ pgm [label="PostgreSQL\nведущий", shape=cylinder]; pgr [label="PostgreSQL\nреплика (чтение)", shape=cylinder]; q [label="Очередь задач\nотчёты, письма", shape=box3d]; w [label="Фоновые\nобработчики"];
+ c -> cdn; c -> lb; lb -> auth [label="/auth"]; lb -> a1; lb -> a2; a1 -> r; a2 -> r; auth -> r; a1 -> pgm [label="запись"]; a2 -> pgr [label="чтение"]; pgm -> pgr [label="потоковая\nрепликация"]; a1 -> q; q -> w; w -> pgm; }

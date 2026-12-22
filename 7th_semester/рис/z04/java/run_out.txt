@@ -1,0 +1,56 @@
+=== JSON -> XML (order.xml) ===
+<?xml version='1.0' encoding='UTF-8'?>
+<Order>
+  <OrderId>ORD-2026-001</OrderId>
+  <Customer>
+    <Name>Иван Иванов</Name>
+    <Email>ivan@example.com</Email>
+  </Customer>
+  <Items>
+    <Item>
+      <ProductId>P100</ProductId>
+      <Quantity>2</Quantity>
+      <Price>1500.50</Price>
+    </Item>
+    <Item>
+      <ProductId>P200</ProductId>
+      <Quantity>1</Quantity>
+      <Price>800.00</Price>
+    </Item>
+  </Items>
+  <Total>3801.00</Total>
+  <Paid>true</Paid>
+  <Shipping>
+    <Address>ул. Пушкина, д. 10</Address>
+    <City>Москва</City>
+    <Zip>101000</Zip>
+  </Shipping>
+</Order>
+
+=== XML -> JSON ===
+{
+  "orderId" : "ORD-2026-001",
+  "customer" : {
+    "name" : "Иван Иванов",
+    "email" : "ivan@example.com"
+  },
+  "items" : [ {
+    "productId" : "P100",
+    "quantity" : 2,
+    "price" : 1500.50
+  }, {
+    "productId" : "P200",
+    "quantity" : 1,
+    "price" : 800.00
+  } ],
+  "total" : 3801.00,
+  "paid" : true,
+  "shipping" : {
+    "address" : "ул. Пушкина, д. 10",
+    "city" : "Москва",
+    "zip" : "101000"
+  }
+}
+Объект после JSON -> XML -> JSON равен исходному: true
+Размер: JSON 410 байт, XML 618 байт
+1000 заказов (медиана 7 прогонов): JSON->XML 22.7 мс, XML->JSON 32.8 мс

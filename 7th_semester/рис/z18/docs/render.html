@@ -1,0 +1,12 @@
+<!DOCTYPE html><html><head><meta charset="utf-8">
+<style>body{margin:0;background:#fff;font-family:"Liberation Sans",Arial} #d{display:inline-block;padding:16px}</style>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11/dist/mermaid.min.js"></script></head>
+<body><div id="d"></div><script>
+const name = new URLSearchParams(location.search).get('f');
+mermaid.initialize({startOnLoad: false, theme: 'neutral', fontSize: 18,
+  flowchart: {htmlLabels: true, curve: 'basis', useMaxWidth: false}, sequence: {mirrorActors: false, wrap: true, width: 170, useMaxWidth: false}, state: {useMaxWidth: false}});
+fetch(name).then(r => r.text()).then(async src => {
+  const {svg} = await mermaid.render('g', src);
+  document.getElementById('d').innerHTML = svg;
+});
+</script></body></html>

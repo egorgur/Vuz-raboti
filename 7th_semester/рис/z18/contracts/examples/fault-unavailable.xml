@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/" xmlns:b="http://bank.example/payments/v1">
+  <soap:Body>
+    <soap:Fault>
+      <faultcode>soap:Server</faultcode>
+      <faultstring>Service Unavailable</faultstring>
+      <detail>
+        <b:PaymentFault><b:code>TEMPORARILY_UNAVAILABLE</b:code><b:message>bank is temporarily unavailable</b:message><b:retryable>true</b:retryable></b:PaymentFault>
+      </detail>
+    </soap:Fault>
+  </soap:Body>
+</soap:Envelope>

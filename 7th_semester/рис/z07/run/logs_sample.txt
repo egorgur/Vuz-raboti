@@ -1,0 +1,6 @@
+19:23:52.870 WARN  [legacy-orders-2-C-1] retry - сбой попытки 1 key=R1797855795-00494 offset=3734: legacy БД временно недоступна
+19:23:53.371 WARN  [legacy-orders-2-C-1] retry - сбой попытки 2 key=R1797855795-00494 offset=3734: legacy БД временно недоступна
+19:23:47.359 WARN  [legacy-orders-1-C-1] retry - сбой попытки 1 key=R1797855795-00509 offset=3612: сумма заказа R1797855795-00509 должна быть > 0
+19:19:35.784 INFO  [legacy-orders-2-C-1] legacy - дубль P1797855476-01491 пропущен (идемпотентность)
+{"level":"WARN","timestamp":"2026-12-21T12:24:15.842Z","logger":"kafkajs","message":"KafkaJS v2.0.0 switched default partitioner. To retain the same partitioning behavior as in previous versions, crea
+{"ts":"2026-12-21T12:24:15.861Z","level":"info","service":"notify","msg":"подписан на order.events"}

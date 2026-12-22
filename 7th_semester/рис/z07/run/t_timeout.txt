@@ -1,0 +1,3 @@
+== Request-Reply при недоступном legacy
+  ответ 504 через 2.0 с: legacy-система не ответила вовремя
+  после запуска legacy: 200 {'ordersInLegacy': 11301, 'customerId': '7', 'allowed': True, 'answeredBy': 'legacy-requests-0-C-1'}

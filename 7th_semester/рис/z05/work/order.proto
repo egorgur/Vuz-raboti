@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package ris.z05;
+
+message Item {
+  string product_id = 1;
+  int32 quantity = 2;
+  int64 price_cents = 3;   // 150050 = 1500.50 руб.: целые копейки без ошибок округления
+}
+
+message Order {
+  string order_id = 1;     // 1-15: тег в один байт, частые поля
+  string customer = 2;
+  repeated Item items = 3; // repeated: список позиций
+  int64 total_cents = 4;
+  bool paid = 5;
+  // 6-15 оставлены свободными для будущих частых полей
+  optional double discount = 16;  // добавлено позже, тег уже двухбайтовый
+}

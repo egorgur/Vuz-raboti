@@ -1,0 +1,11 @@
+$ python jsonrpc_client.py
+--> {"jsonrpc": "2.0", "method": "greet", "params": {"name": "World"}, "id": 1}
+<-- result: 'Hello, World!'
+--> {"jsonrpc": "2.0", "method": "divide", "params": {"a": 10, "b": 4}, "id": 2}
+<-- result: 2.5
+--> {"jsonrpc": "2.0", "method": "divide", "params": {"a": 1, "b": 0}, "id": 3}
+<-- error 1001: division by zero
+--> {"jsonrpc": "2.0", "method": "unknown", "id": 4}
+<-- error -32601: Method not found
+--> {"jsonrpc": "2.0", "method": "greet", "params": {"nam": "typo"}, "id": 5}
+<-- error -32602: Invalid params

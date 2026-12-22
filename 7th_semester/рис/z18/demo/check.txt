@@ -1,0 +1,11 @@
+OK   openapi.yaml: OpenAPI 3.0.3 valid: 3 операции, коды: 200, 201, 202, 400, 401, 403, 404, 409, 422, 429, 500
+OK   openapi.yaml: примеры ответов соответствуют схемам: ошибок 0
+OK   ответы прототипа (36 шт.) соответствуют openapi.yaml: пары операция/код: cancelOrder:200, cancelOrder:409, createOrder:201, createOrder:202, createOrder:400, createOrder:401, createOrder:403, createOrder:409, createOrder:422, getOrder:200, getOrder:401, getOrder:404, getOrder:429
+OK   asyncapi.yaml: версия 3.0.0
+OK   asyncapi.yaml: все $ref разрешаются: 81 ссылок
+OK   asyncapi.yaml: операции send/receive: 10 send, 13 receive, 10 каналов
+OK   asyncapi.yaml: примеры сообщений соответствуют схемам: ошибок 0
+OK   события в Kafka (47 шт.) соответствуют asyncapi.yaml: restaurant.dlq=1, order.rejected=1, order.paid=10, (битые, тест DLQ)=1, order.delivered=7, order.created=9, order.courier.assigned=7, order.confirmed=8, order.cancelled=2, notification.dlq=1
+OK   bank.wsdl: XSD компилируется: операции portType: Charge, Refund
+OK   примеры SOAP (5 файлов) соответствуют XSD
+ИТОГ: все проверки пройдены

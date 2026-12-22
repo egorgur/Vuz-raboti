@@ -1,0 +1,17 @@
+syntax = "proto3";
+package demo;
+
+service Demo {
+  rpc GetProfile (ProfileRequest) returns (Profile);              // унарный: 1 → 1
+  rpc ExportRecords (ExportRequest) returns (stream Record);      // серверный поток: 1 → N
+  rpc Upload (stream Chunk) returns (UploadResult);               // клиентский поток: N → 1
+  rpc Play (stream Position) returns (stream Position);           // двунаправленный: N → N
+}
+
+message ProfileRequest { int64 id = 1; }
+message Profile { int64 id = 1; string name = 2; repeated string roles = 3; }
+message ExportRequest { int32 count = 1; }
+message Record { int32 n = 1; string payload = 2; }
+message Chunk { bytes data = 1; }
+message UploadResult { int64 size = 1; int32 chunks = 2; string sha256 = 3; }
+message Position { string player = 1; float x = 2; float y = 3; int64 ts_ms = 4; }

@@ -1,0 +1,367 @@
+openapi: 3.0.3
+info:
+  title: Library API
+  description: |
+    API сервиса «Библиотека»: управление каталогом книг и списком авторов.
+    Все ответы в формате JSON. Ошибки возвращаются объектом Error.
+  version: 1.0.0
+servers:
+  - url: http://localhost:3000/api
+    description: Локальный сервер (mock)
+tags:
+  - name: books
+    description: Управление книгами
+  - name: authors
+    description: Управление авторами
+paths:
+  /books:
+    get:
+      tags: [books]
+      summary: Получить список книг
+      description: Возвращает книги каталога с фильтрацией по жанру и пагинацией.
+      operationId: listBooks
+      parameters:
+        - in: query
+          name: genre
+          required: false
+          schema:
+            type: string
+          description: Жанр для фильтрации, например Fantasy
+          example: Fantasy
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Список книг
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Book'
+              example:
+                - id: 1
+                  title: The Hobbit
+                  author: J. R. R. Tolkien
+                  genre: Fantasy
+                  publishedYear: 1937
+                  isbn: 978-0-261-10221-7
+                - id: 2
+                  title: Mistborn
+                  author: Brandon Sanderson
+                  genre: Fantasy
+                  publishedYear: 2006
+                  isbn: 978-0-7653-1178-8
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    post:
+      tags: [books]
+      summary: Добавить книгу
+      description: Создаёт книгу в каталоге. Идентификатор назначает сервер.
+      operationId: createBook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookInput'
+            example:
+              title: Пикник на обочине
+              author: Аркадий и Борис Стругацкие
+              genre: Science Fiction
+              publishedYear: 1972
+              isbn: 978-5-17-090334-2
+      responses:
+        '201':
+          description: Книга создана
+          headers:
+            Location:
+              description: Адрес созданной книги
+              schema:
+                type: string
+              example: /api/books/3
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+              example:
+                id: 3
+                title: Пикник на обочине
+                author: Аркадий и Борис Стругацкие
+                genre: Science Fiction
+                publishedYear: 1972
+                isbn: 978-5-17-090334-2
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /books/{id}:
+    parameters:
+      - $ref: '#/components/parameters/BookId'
+    get:
+      tags: [books]
+      summary: Получить книгу по ID
+      description: Возвращает подробную информацию о книге.
+      operationId: getBook
+      responses:
+        '200':
+          description: Книга найдена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+              example:
+                id: 1
+                title: The Hobbit
+                author: J. R. R. Tolkien
+                genre: Fantasy
+                publishedYear: 1937
+                isbn: 978-0-261-10221-7
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    put:
+      tags: [books]
+      summary: Обновить книгу
+      description: Полностью заменяет данные существующей книги.
+      operationId: updateBook
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BookInput'
+            example:
+              title: The Hobbit, or There and Back Again
+              author: J. R. R. Tolkien
+              genre: Fantasy
+              publishedYear: 1937
+              isbn: 978-0-261-10221-7
+      responses:
+        '200':
+          description: Книга обновлена
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Book'
+              example:
+                id: 1
+                title: The Hobbit, or There and Back Again
+                author: J. R. R. Tolkien
+                genre: Fantasy
+                publishedYear: 1937
+                isbn: 978-0-261-10221-7
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    delete:
+      tags: [books]
+      summary: Удалить книгу
+      description: Удаляет книгу из каталога.
+      operationId: deleteBook
+      responses:
+        '204':
+          description: Книга удалена, тело ответа пустое
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '500':
+          $ref: '#/components/responses/ServerError'
+  /authors:
+    get:
+      tags: [authors]
+      summary: Получить список авторов
+      description: Возвращает авторов с пагинацией.
+      operationId: listAuthors
+      parameters:
+        - $ref: '#/components/parameters/Limit'
+        - $ref: '#/components/parameters/Offset'
+      responses:
+        '200':
+          description: Список авторов
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Author'
+              example:
+                - id: 1
+                  firstName: John
+                  lastName: Tolkien
+                  nationality: British
+                - id: 2
+                  firstName: Аркадий
+                  lastName: Стругацкий
+                  nationality: Russian
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+    post:
+      tags: [authors]
+      summary: Добавить автора
+      description: Создаёт автора. Идентификатор назначает сервер.
+      operationId: createAuthor
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AuthorInput'
+            example:
+              firstName: Борис
+              lastName: Стругацкий
+              nationality: Russian
+      responses:
+        '201':
+          description: Автор создан
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Author'
+              example:
+                id: 3
+                firstName: Борис
+                lastName: Стругацкий
+                nationality: Russian
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '500':
+          $ref: '#/components/responses/ServerError'
+components:
+  parameters:
+    BookId:
+      in: path
+      name: id
+      required: true
+      schema:
+        type: integer
+        minimum: 1
+      description: ID книги
+      example: 1
+    Limit:
+      in: query
+      name: limit
+      required: false
+      schema:
+        type: integer
+        minimum: 1
+        maximum: 100
+        default: 20
+      description: Сколько записей вернуть
+    Offset:
+      in: query
+      name: offset
+      required: false
+      schema:
+        type: integer
+        minimum: 0
+        default: 0
+      description: Сколько записей пропустить
+  schemas:
+    BookInput:
+      type: object
+      required: [title, author]
+      properties:
+        title:
+          type: string
+          minLength: 1
+          example: The Hobbit
+        author:
+          type: string
+          minLength: 1
+          example: J. R. R. Tolkien
+        genre:
+          type: string
+          example: Fantasy
+        publishedYear:
+          type: integer
+          minimum: 0
+          maximum: 2100
+          example: 1937
+        isbn:
+          type: string
+          example: 978-0-261-10221-7
+    Book:
+      allOf:
+        - type: object
+          required: [id]
+          properties:
+            id:
+              type: integer
+              readOnly: true
+              example: 1
+        - $ref: '#/components/schemas/BookInput'
+    AuthorInput:
+      type: object
+      required: [firstName, lastName]
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          example: John
+        lastName:
+          type: string
+          minLength: 1
+          example: Tolkien
+        nationality:
+          type: string
+          example: British
+    Author:
+      allOf:
+        - type: object
+          required: [id]
+          properties:
+            id:
+              type: integer
+              readOnly: true
+              example: 1
+        - $ref: '#/components/schemas/AuthorInput'
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: integer
+          example: 404
+        message:
+          type: string
+          example: Book not found
+  responses:
+    BadRequest:
+      description: Неверный запрос (ошибка в параметрах или теле)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: 400
+            message: "title: field required"
+    NotFound:
+      description: Книга не найдена
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: 404
+            message: Book not found
+    ServerError:
+      description: Внутренняя ошибка сервера
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/Error'
+          example:
+            code: 500
+            message: Internal server error

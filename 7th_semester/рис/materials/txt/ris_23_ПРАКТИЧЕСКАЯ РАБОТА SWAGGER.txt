@@ -1,0 +1,76 @@
+          Практическое занятие: Исследуем API PetStore в Swagger UI
+
+    Давайте познакомимся с пользовательским интерфейсом Swagger, используя
+    Petstore.
+   Переходим по ссылке Swagger Pet Store Demo
+    Как и в большинстве основанных на Swagger’е инструментов, в интерфейсе
+    Swagger есть кнопка «Try it out». Для работы необходима авторизация в
+    Swagger. Авторизация по нажатии на кнопку Authorize, в появившемся окне
+    нужно вставить корректную информацию. При желании авторизоваться
+    можно добавив любой номер в поле api_key и нажав Authorize. Окно
+    авторизации Petstore предназначено только для демонстрации, так что окно
+    можно просто закрыть.
+        Окно авторизации в Swagger UI
+   Разворачиваем конечную точку Pet
+   Нажимаем на кнопку Try it out. После нажатие пример значения в поле “Тело
+    запроса” станет редактируемым.
+
+
+
+
+    Кнопка `Try it out` в Swagger UI
+   В примере заменяем значение id на другое целое (не повторяющееся) число.
+    Далее меняем значение value на какое-нибудь узнаваемое (имя щенка - Puppy).
+   Нажимаем Execute
+Выполнение примера Petstore запроса
+Swagger UI отправляет запрос и показывает отправленный curl. В примере был
+отправлен curl:
+curl -X POST "https://petstore.swagger.io/v2/pet" -H "accept: application/xml" -H
+"Content-Type: application/json" -d "{ \"id\": 1000, \"category\": { \"id\": 0,
+\"name\": \"string\" }, \"name\": \"Bentley\", \"photoUrls\": [ \"string\" ], \"tags\": [
+{ \"id\": 0, \"name\": \"string\" } ], \"status\": \"available\"}"
+Обратите внимание, что с параметром -d (data) параметр тела запроса
+экранируется и добавляется непосредственно в команду curl, а не загружается
+из файла (как описано в Общих командах curl, связанных с REST).
+В разделе “Ответы” Swagger UI выдает ответ сервера. По умолчанию ответ
+возвращает XML:
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+ <Pet>
+  <category>
+   <id>0</id>
+   <name>string</name>
+  </category>
+  <id>1000</id>
+  <name>Bentley</name>
+  <photoUrls>
+   <photoUrl>string</photoUrl>
+  </photoUrls>
+  <status>available</status>
+  <tags>
+   <tag>
+     <id>0</id>
+     <name>string</name>
+   </tag>
+  </tags>
+ </Pet>
+Если выбрать в выпадающем списке “Response content type” JSON, то в ответе
+вернется JSON вместо XML.
+
+
+
+
+“Petstore” - является действующим API, питомец фактически создан. Для
+забавы развернем конечную точку GET / pet / {petId}, нажимаем Try it out,
+вводим id питомца, который использовали в предыдущей операции, а затем
+выполняем запрос. В ответе видим имя питомца, которое совпадает с тем, что
+ввели в предыдущем примере.
+
+                         Источник: https://starkovden.github.io/introduction-openapi-and-
+swagger.html#:~:text=%D0%9E%D1%84%D0%B8%D1%86%D0%B8%D0%B0%D0%BB%D1%8C%D0%BD%D0%BE%
+D0%B5%20%D0%BE%D0%BF%D0%B8%D1%81%D0%B0%D0%BD%D0%B8%D0%B5%20%D1%81%D0%BF%D0%
+B5%D1%86%D0%B8%D1%84%D0%B8%D0%BA%D0%B0%D1%86%D0%B8%D0%B8%20OpenAPI%20%D0%B4%D
+0%BE%D1%81%D1%82%D1%83%D0%BF%D0%BD%D0%BE,%D0%BA%D0%BE%D1%82%D0%BE%D1%80%D1%
+8B%D0%B9%20%D1%81%D0%BE%D0%B4%D0%B5%D1%80%D0%B6%D0%B8%D1%82%20%D1%81%D0%B2%D
+0%BE%D0%B9%D1%81%D1%82%D0%B2%D0%B0%20%D0%B8%20%D0%BC%D0%B0%D1%81%D1%81%D0%B8
+                                               %D0%B2%D1%8B.
+

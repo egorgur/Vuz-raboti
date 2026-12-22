@@ -1,0 +1,14 @@
+S8. Ручной ack, retry, DLQ и идемпотентность потребителей
+в order.paid отправлено битое сообщение 'not-a-json{'
+в order.paid повторно отправлено событие заказа ord_54809aa2088d (тот же messageId)
+   restaurant 05:41:44.135 WARNING attempt 1/3 failed: Expecting value: line 1 column 1 (char 0); retry in 0.2s
+   restaurant 05:41:44.335 WARNING attempt 2/3 failed: Expecting value: line 1 column 1 (char 0); retry in 0.4s
+   restaurant 05:41:44.735 WARNING attempt 3/3 failed: Expecting value: line 1 column 1 (char 0); retry in 0.8s
+   restaurant 05:41:45.537 ERROR   moved to restaurant.dlq after 3 attempts: Expecting value: line 1 column 1 (char
+   restaurant 05:41:47.298 INFO    duplicate message skipped
+restaurant.dlq: value='not-a-json{'
+   dlq_reason = Expecting value: line 1 column 1 (char 0)
+   dlq_source_topic = order.paid
+   dlq_source_offset = 3
+   dlq_attempts = 3
+уведомлений «оплачен» по заказу ord_54809aa2088d: 1 (дубль не отправлен повторно)

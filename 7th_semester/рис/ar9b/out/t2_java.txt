@@ -1,0 +1,4 @@
+$ javac JsonRpcClient.java && java JsonRpcClient
+--> {"jsonrpc":"2.0","method":"greet","params":{"name":"Java"},"id":1}
+<-- HTTP 200 {"jsonrpc": "2.0", "result": "Hello, Java!", "id": 1}
+Result: Hello, Java!

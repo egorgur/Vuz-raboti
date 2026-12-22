@@ -1,0 +1,20 @@
+plugins { id 'java' }
+repositories { mavenCentral() }
+dependencies {
+    implementation 'com.sun.xml.ws:jaxws-rt:4.0.3'
+    implementation 'com.fasterxml.jackson.core:jackson-databind:2.18.2'
+}
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+tasks.register('server', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'ru.sfu.ris.pr3.server.ServerMain'
+    jvmArgs '-Dfile.encoding=UTF-8'
+}
+tasks.register('client', JavaExec) {
+    classpath = sourceSets.main.runtimeClasspath
+    mainClass = 'ru.sfu.ris.pr3.client.ClientMain'
+    jvmArgs '-Dfile.encoding=UTF-8'
+    standardInput = System.in
+}
+tasks.register('printClasspath') { doLast { println sourceSets.main.runtimeClasspath.asPath } }

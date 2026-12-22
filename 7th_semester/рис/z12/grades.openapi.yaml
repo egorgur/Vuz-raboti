@@ -1,0 +1,54 @@
+openapi: 3.0.3
+info:
+  title: «Мой СФУ» – успеваемость
+  version: 1.0.0
+paths:
+  /students/{studentId}/grades:
+    get:
+      summary: Оценки студента за семестр
+      security: [{ sso: [grades.read] }]
+      parameters:
+        - { name: studentId, in: path, required: true, schema: { type: string, pattern: '^\d{9}$' } }
+        - { name: term, in: query, schema: { type: string, example: 2026-autumn } }
+      responses:
+        '200':
+          description: Оценки
+          headers:
+            ETag: { schema: { type: string } }
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  required: [discipline, controlType, result, sheetId, updatedAt]
+                  properties:
+                    discipline: { type: string }
+                    controlType: { type: string }
+                    result: { type: string }
+                    sheetId: { type: string }
+                    updatedAt: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Problem' }
+        '403': { $ref: '#/components/responses/Problem' }
+        '404': { $ref: '#/components/responses/Problem' }
+components:
+  securitySchemes:
+    sso:
+      type: oauth2
+      flows:
+        authorizationCode:
+          authorizationUrl: https://sso.sfu.local/authorize
+          tokenUrl: https://sso.sfu.local/token
+          scopes: { grades.read: чтение своих оценок }
+  responses:
+    Problem:
+      description: Ошибка в формате RFC 7807
+      content:
+        application/problem+json:
+          schema:
+            type: object
+            properties:
+              type: { type: string }
+              title: { type: string }
+              status: { type: integer }
+              detail: { type: string }

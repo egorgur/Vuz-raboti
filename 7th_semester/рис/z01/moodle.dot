@@ -1,0 +1,9 @@
+digraph M { graph [fontname="Liberation Serif", nodesep=0.3, ranksep=0.45]; node [shape=box, style="rounded,filled", fillcolor="#f4f4f4", fontname="Liberation Serif", fontsize=15]; edge [fontname="Liberation Serif", fontsize=12]; rankdir=TB;
+ u [label="Браузер, мобильное приложение"]; lb [label="Nginx / балансировщик"];
+ ext [label="Внешние системы:\nLDAP/SAML, 1С,\nантиплагиат, LTI"];
+ subgraph cluster_app { label="Монолит Moodle (PHP 8)"; fontname="Liberation Serif"; fontsize=15;
+   core [label="Ядро: курсы, пользователи,\nоценки, события"]; pl [label="Плагины: assign, quiz,\nauth, enrol"]; ws [label="Web services\nREST, SOAP"]; cron [label="cron, ad-hoc задачи"];
+   }
+ db [label="PostgreSQL /\nMySQL", shape=cylinder]; fs [label="moodledata\n(файлы)", shape=cylinder]; cache [label="Redis /\nMemcached"];
+ u -> lb [label="HTTPS"]; lb -> core; core -> pl [dir=both]; ws -> core; ext -> ws [label="REST, LTI"]; cron -> core; ext -> ws [style=invis];
+ core -> db; core -> fs; core -> cache; }
