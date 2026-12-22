@@ -1,0 +1,4 @@
+[C] подписан на pokedex.events, партиции [0, 1, 2]
+[C] событие pokemon.created: 161 Sentret (partition 2, offset 2)
+[C] история (1):
+    1. 14:19:05 pokemon.created 161 Sentret

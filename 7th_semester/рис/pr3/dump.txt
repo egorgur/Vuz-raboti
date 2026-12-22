@@ -1,162 +1,138 @@
-[1] WSDL доступен: http://localhost:8090/filestore?wsdl
----[HTTP request - http://localhost:8090/filestore]---
+[1] WSDL доступен: http://localhost:8090/filestore?wsdl, служба FileStoreService, адрес http://localhost:8090/filestore
+---[HTTP request - POST http://localhost:8090/filestore]---
 Accept: text/xml, multipart/related
-Authorization: Basic YWxpY2U6YWxpY2UtcGFzcw==
-Content-Type: multipart/related;start="<rootpart*ac083ea6-8980-4df9-b15b-bf3e1753496c@example.jaxws.sun.com>";type="application/xop+xml";boundary="uuid:ac083ea6-8980-4df9-b15b-bf3e1753496c";start-info="text/xml"
-SOAPAction: "http://ris.sfu.ru/filestore/FileStore/getUptimeRequest"
-User-Agent: XML-WS Runtime 4.0.3 git-revision#a57c222
+Authorization: Basic ***
+Content-Type: multipart/related; type="application/xop+xml"; start="<root.message@ris.sfu.ru>"; start-info="text/xml"; boundary="de584894c84a8116b9e467a76203aecf6d2704d8b77fea836a5280a05109"
+Soapaction: ""
 
-
---uuid:ac083ea6-8980-4df9-b15b-bf3e1753496c
-Content-ID: <rootpart*ac083ea6-8980-4df9-b15b-bf3e1753496c@example.jaxws.sun.com>
-Content-Type: application/xop+xml;charset=utf-8;type="text/xml"
+--de584894c84a8116b9e467a76203aecf6d2704d8b77fea836a5280a05109
+Content-Id: <root.message@ris.sfu.ru>
+Content-Type: application/xop+xml; charset=utf-8; type="text/xml"
 Content-Transfer-Encoding: binary
 
-...binary data...
---uuid:ac083ea6-8980-4df9-b15b-bf3e1753496c--
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/"><S:Body><ns2:getUptime xmlns:ns2="http://ris.sfu.ru/filestore"></ns2:getUptime></S:Body></S:Envelope>
+--de584894c84a8116b9e467a76203aecf6d2704d8b77fea836a5280a05109--
 --------------------
+---[HTTP response - 200]---
+Content-Length: 620
+Content-Type: multipart/related; type="application/xop+xml"; start="<root.message@ris.sfu.ru>"; start-info="text/xml"; boundary="8f030e70df5cf489e8bb984fe040ef62992acaf396ca6b83ac0705901da2"
+Date: Tue, 22 Dec 2026 07:07:43 GMT
 
----[HTTP response - http://localhost:8090/filestore - 200]---
-null: HTTP/1.1 200 OK
-Content-type: multipart/related;start="<rootpart*feed5c83-5340-41c0-8152-583f6d53f5e3@example.jaxws.sun.com>";type="application/xop+xml";boundary="uuid:feed5c83-5340-41c0-8152-583f6d53f5e3";start-info="text/xml"
-Date: Mon, 21 Dec 2026 11:14:48 GMT
-Transfer-encoding: chunked
-
-
---uuid:feed5c83-5340-41c0-8152-583f6d53f5e3
-Content-ID: <rootpart*feed5c83-5340-41c0-8152-583f6d53f5e3@example.jaxws.sun.com>
-Content-Type: application/xop+xml;charset=utf-8;type="text/xml"
+--8f030e70df5cf489e8bb984fe040ef62992acaf396ca6b83ac0705901da2
+Content-Id: <root.message@ris.sfu.ru>
+Content-Type: application/xop+xml; charset=utf-8; type="text/xml"
 Content-Transfer-Encoding: binary
 
-...binary data...
---uuid:feed5c83-5340-41c0-8152-583f6d53f5e3--
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/"><S:Body><ns2:getUptimeResponse xmlns:ns2="http://ris.sfu.ru/filestore"><uptime><startedAt>2026-12-22T07:07:25.731291289Z</startedAt><uptimeSeconds>18</uptimeSeconds><status>READY</status></uptime></ns2:getUptimeResponse></S:Body></S:Envelope>
+--8f030e70df5cf489e8bb984fe040ef62992acaf396ca6b83ac0705901da2--
 --------------------
-
-[2] Вход выполнен как alice, сервер READY, аптайм 33 с с 2026-12-21T11:14:14.665473952Z
+[2] Вход выполнен как alice, сервер READY, аптайм 18 с с 2026-12-22T07:07:25.731291289Z
 [4] Сервер уведомлений не запущен, результат будет получен опросом
----[HTTP request - http://localhost:8090/filestore]---
+---[HTTP request - POST http://localhost:8090/filestore]---
 Accept: text/xml, multipart/related
-Authorization: Basic YWxpY2U6YWxpY2UtcGFzcw==
-Content-Type: multipart/related;start="<rootpart*35b3f5f0-784c-400c-967e-b84906c81eae@example.jaxws.sun.com>";type="application/xop+xml";boundary="uuid:35b3f5f0-784c-400c-967e-b84906c81eae";start-info="text/xml"
-SOAPAction: "http://ris.sfu.ru/filestore/FileStore/uploadFileRequest"
-User-Agent: XML-WS Runtime 4.0.3 git-revision#a57c222
+Authorization: Basic ***
+Content-Type: multipart/related; type="application/xop+xml"; start="<root.message@ris.sfu.ru>"; start-info="text/xml"; boundary="ae9a2548ecabe8838c491ca7fcc6f996e52dba36e28812002588dbde880c"
+Soapaction: ""
 
-
---uuid:35b3f5f0-784c-400c-967e-b84906c81eae
-Content-ID: <rootpart*35b3f5f0-784c-400c-967e-b84906c81eae@example.jaxws.sun.com>
-Content-Type: application/xop+xml;charset=utf-8;type="text/xml"
+--ae9a2548ecabe8838c491ca7fcc6f996e52dba36e28812002588dbde880c
+Content-Id: <root.message@ris.sfu.ru>
+Content-Type: application/xop+xml; charset=utf-8; type="text/xml"
 Content-Transfer-Encoding: binary
 
-...binary data...
---uuid:35b3f5f0-784c-400c-967e-b84906c81eae
-Content-ID: <1de6816c-627f-4332-ac7b-0461b0553eff@example.jaxws.sun.com>
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/"><S:Body><ns2:uploadFile xmlns:ns2="http://ris.sfu.ru/filestore"><fileName>almost.json</fileName><content><xop:Include xmlns:xop="http://www.w3.org/2004/08/xop/include" href="cid:file@ris.sfu.ru"/></content><callbackUrl></callbackUrl></ns2:uploadFile></S:Body></S:Envelope>
+--ae9a2548ecabe8838c491ca7fcc6f996e52dba36e28812002588dbde880c
+Content-Id: <file@ris.sfu.ru>
 Content-Type: application/octet-stream
 Content-Transfer-Encoding: binary
 
-...binary data...
---uuid:35b3f5f0-784c-400c-967e-b84906c81eae--
+...36 байт двоичных данных...
+--ae9a2548ecabe8838c491ca7fcc6f996e52dba36e28812002588dbde880c--
 --------------------
+---[HTTP response - 200]---
+Content-Length: 521
+Content-Type: multipart/related; type="application/xop+xml"; start="<root.message@ris.sfu.ru>"; start-info="text/xml"; boundary="71d19176400cbe3d8f4a232a62833f65c562be1823292bde4f8dbe6c5d11"
+Date: Tue, 22 Dec 2026 07:07:43 GMT
 
----[HTTP response - http://localhost:8090/filestore - 200]---
-null: HTTP/1.1 200 OK
-Content-type: multipart/related;start="<rootpart*f2bef115-50dc-4348-9e4b-3c558067203b@example.jaxws.sun.com>";type="application/xop+xml";boundary="uuid:f2bef115-50dc-4348-9e4b-3c558067203b";start-info="text/xml"
-Date: Mon, 21 Dec 2026 11:14:48 GMT
-Transfer-encoding: chunked
-
-
---uuid:f2bef115-50dc-4348-9e4b-3c558067203b
-Content-ID: <rootpart*f2bef115-50dc-4348-9e4b-3c558067203b@example.jaxws.sun.com>
-Content-Type: application/xop+xml;charset=utf-8;type="text/xml"
+--71d19176400cbe3d8f4a232a62833f65c562be1823292bde4f8dbe6c5d11
+Content-Id: <root.message@ris.sfu.ru>
+Content-Type: application/xop+xml; charset=utf-8; type="text/xml"
 Content-Transfer-Encoding: binary
 
-...binary data...
---uuid:f2bef115-50dc-4348-9e4b-3c558067203b--
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/"><S:Body><ns2:uploadFileResponse xmlns:ns2="http://ris.sfu.ru/filestore"><uploadId>U11</uploadId></ns2:uploadFileResponse></S:Body></S:Envelope>
+--71d19176400cbe3d8f4a232a62833f65c562be1823292bde4f8dbe6c5d11--
 --------------------
-
 [3] Отправлен almost.json (36 байт), id U11
----[HTTP request - http://localhost:8090/filestore]---
+---[HTTP request - POST http://localhost:8090/filestore]---
 Accept: text/xml, multipart/related
-Authorization: Basic YWxpY2U6YWxpY2UtcGFzcw==
-Content-Type: multipart/related;start="<rootpart*dae73ca2-eb20-4011-817a-bf65f69c2e40@example.jaxws.sun.com>";type="application/xop+xml";boundary="uuid:dae73ca2-eb20-4011-817a-bf65f69c2e40";start-info="text/xml"
-SOAPAction: "http://ris.sfu.ru/filestore/FileStore/getLastFileInfoRequest"
-User-Agent: XML-WS Runtime 4.0.3 git-revision#a57c222
+Authorization: Basic ***
+Content-Type: multipart/related; type="application/xop+xml"; start="<root.message@ris.sfu.ru>"; start-info="text/xml"; boundary="a71e5265e96bf5a4105c3e43949f9846b5dc0b7368753130ed8dca130d46"
+Soapaction: ""
 
-
---uuid:dae73ca2-eb20-4011-817a-bf65f69c2e40
-Content-ID: <rootpart*dae73ca2-eb20-4011-817a-bf65f69c2e40@example.jaxws.sun.com>
-Content-Type: application/xop+xml;charset=utf-8;type="text/xml"
+--a71e5265e96bf5a4105c3e43949f9846b5dc0b7368753130ed8dca130d46
+Content-Id: <root.message@ris.sfu.ru>
+Content-Type: application/xop+xml; charset=utf-8; type="text/xml"
 Content-Transfer-Encoding: binary
 
-...binary data...
---uuid:dae73ca2-eb20-4011-817a-bf65f69c2e40--
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/"><S:Body><ns2:getLastFileInfo xmlns:ns2="http://ris.sfu.ru/filestore"></ns2:getLastFileInfo></S:Body></S:Envelope>
+--a71e5265e96bf5a4105c3e43949f9846b5dc0b7368753130ed8dca130d46--
 --------------------
+---[HTTP response - 200]---
+Content-Length: 699
+Content-Type: multipart/related; type="application/xop+xml"; start="<root.message@ris.sfu.ru>"; start-info="text/xml"; boundary="df4a7fa90d0230e9b0839d2c9f36f5634e59c53290c9517429b8774b88ab"
+Date: Tue, 22 Dec 2026 07:07:43 GMT
 
----[HTTP response - http://localhost:8090/filestore - 200]---
-null: HTTP/1.1 200 OK
-Content-type: multipart/related;start="<rootpart*4ab714e9-0cef-48be-99fa-a39c82d43b6a@example.jaxws.sun.com>";type="application/xop+xml";boundary="uuid:4ab714e9-0cef-48be-99fa-a39c82d43b6a";start-info="text/xml"
-Date: Mon, 21 Dec 2026 11:14:48 GMT
-Transfer-encoding: chunked
-
-
---uuid:4ab714e9-0cef-48be-99fa-a39c82d43b6a
-Content-ID: <rootpart*4ab714e9-0cef-48be-99fa-a39c82d43b6a@example.jaxws.sun.com>
-Content-Type: application/xop+xml;charset=utf-8;type="text/xml"
+--df4a7fa90d0230e9b0839d2c9f36f5634e59c53290c9517429b8774b88ab
+Content-Id: <root.message@ris.sfu.ru>
+Content-Type: application/xop+xml; charset=utf-8; type="text/xml"
 Content-Transfer-Encoding: binary
 
-...binary data...
---uuid:4ab714e9-0cef-48be-99fa-a39c82d43b6a--
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/"><S:Body><ns2:getLastFileInfoResponse xmlns:ns2="http://ris.sfu.ru/filestore"><fileInfo><uploadId>U11</uploadId><owner>alice</owner><fileName>almost.json</fileName><size>36</size><status>ACCEPTED</status><receivedAt>2026-12-22T07:07:43.780276536Z</receivedAt></fileInfo></ns2:getLastFileInfoResponse></S:Body></S:Envelope>
+--df4a7fa90d0230e9b0839d2c9f36f5634e59c53290c9517429b8774b88ab--
 --------------------
-
 [5] Уведомление не пришло, опрос getLastFileInfo: U11 almost.json (36 байт) от alice: ACCEPTED
----[HTTP request - http://localhost:8090/filestore]---
+---[HTTP request - POST http://localhost:8090/filestore]---
 Accept: text/xml, multipart/related
-Authorization: Basic YWxpY2U6YWxpY2UtcGFzcw==
-Content-Type: multipart/related;start="<rootpart*7c75071b-7624-4b18-ac45-041df3f61a1a@example.jaxws.sun.com>";type="application/xop+xml";boundary="uuid:7c75071b-7624-4b18-ac45-041df3f61a1a";start-info="text/xml"
-SOAPAction: "http://ris.sfu.ru/filestore/FileStore/listFilesCsvRequest"
-User-Agent: XML-WS Runtime 4.0.3 git-revision#a57c222
+Authorization: Basic ***
+Content-Type: multipart/related; type="application/xop+xml"; start="<root.message@ris.sfu.ru>"; start-info="text/xml"; boundary="aea8c783745b4617d0dc286cdfff4a60d653eed1a52445eeb71f39494801"
+Soapaction: ""
 
-
---uuid:7c75071b-7624-4b18-ac45-041df3f61a1a
-Content-ID: <rootpart*7c75071b-7624-4b18-ac45-041df3f61a1a@example.jaxws.sun.com>
-Content-Type: application/xop+xml;charset=utf-8;type="text/xml"
+--aea8c783745b4617d0dc286cdfff4a60d653eed1a52445eeb71f39494801
+Content-Id: <root.message@ris.sfu.ru>
+Content-Type: application/xop+xml; charset=utf-8; type="text/xml"
 Content-Transfer-Encoding: binary
 
-...binary data...
---uuid:7c75071b-7624-4b18-ac45-041df3f61a1a--
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/"><S:Body><ns2:listFilesCsv xmlns:ns2="http://ris.sfu.ru/filestore"></ns2:listFilesCsv></S:Body></S:Envelope>
+--aea8c783745b4617d0dc286cdfff4a60d653eed1a52445eeb71f39494801--
 --------------------
+---[HTTP response - 200]---
+Content-Length: 1877
+Content-Type: multipart/related; type="application/xop+xml"; start="<root.message@ris.sfu.ru>"; start-info="text/xml"; boundary="e4f43e6ff16835b98fdc0ac6cb7cca50b8a67634b7f4517bca7155407eea"
+Date: Tue, 22 Dec 2026 07:07:43 GMT
 
----[HTTP response - http://localhost:8090/filestore - 200]---
-null: HTTP/1.1 200 OK
-Content-type: multipart/related;start="<rootpart*24ced3a7-369e-4c36-837c-16a2d3dd8f6c@example.jaxws.sun.com>";type="application/xop+xml";boundary="uuid:24ced3a7-369e-4c36-837c-16a2d3dd8f6c";start-info="text/xml"
-Date: Mon, 21 Dec 2026 11:14:48 GMT
-Transfer-encoding: chunked
-
-
---uuid:24ced3a7-369e-4c36-837c-16a2d3dd8f6c
-Content-ID: <rootpart*24ced3a7-369e-4c36-837c-16a2d3dd8f6c@example.jaxws.sun.com>
-Content-Type: application/xop+xml;charset=utf-8;type="text/xml"
+--e4f43e6ff16835b98fdc0ac6cb7cca50b8a67634b7f4517bca7155407eea
+Content-Id: <root.message@ris.sfu.ru>
+Content-Type: application/xop+xml; charset=utf-8; type="text/xml"
 Content-Transfer-Encoding: binary
 
-...binary data...
---uuid:24ced3a7-369e-4c36-837c-16a2d3dd8f6c
-Content-ID: <829c0862-c2d7-4e21-ae1a-fac2c33143ad@example.jaxws.sun.com>
+<S:Envelope xmlns:S="http://schemas.xmlsoap.org/soap/envelope/"><S:Body><ns2:listFilesCsvResponse xmlns:ns2="http://ris.sfu.ru/filestore"><csv><xop:Include xmlns:xop="http://www.w3.org/2004/08/xop/include" href="cid:csv@ris.sfu.ru"/></csv></ns2:listFilesCsvResponse></S:Body></S:Envelope>
+--e4f43e6ff16835b98fdc0ac6cb7cca50b8a67634b7f4517bca7155407eea
+Content-Id: <csv@ris.sfu.ru>
 Content-Type: text/csv; charset=utf-8
 Content-Transfer-Encoding: binary
 
-...binary data...
---uuid:24ced3a7-369e-4c36-837c-16a2d3dd8f6c--
+...1103 байт двоичных данных...
+--e4f43e6ff16835b98fdc0ac6cb7cca50b8a67634b7f4517bca7155407eea--
 --------------------
-
 [6] Файлы на сервере (CSV, text/csv; charset=utf-8):
 upload_id;owner;file_name;size;status;reason;received_at
-U1;alice;notes.txt;9294;ACCEPTED;;2026-12-21T11:14:25.231075781Z
-U2;alice;empty.txt;0;REJECTED;файл пустой;2026-12-21T11:14:25.304815998Z
-U3;alice;Жалоба.txt;24;REJECTED;имя файла содержит букву Ж;2026-12-21T11:14:25.320820276Z
-U4;alice;data.json;46;REJECTED;файл содержит только валидный JSON;2026-12-21T11:14:25.368255052Z
-U5;alice;almost.json;36;ACCEPTED;;2026-12-21T11:14:25.416155853Z
-U6;alice;big.bin;4000000;REJECTED;размер файла превышает 3 МБ;2026-12-21T11:14:25.466118032Z
-U7;bob;schema.png;216599;REJECTED;нет места для хранения;2026-12-21T11:14:26.606709817Z
-U8;alice;almost.json;36;ACCEPTED;;2026-12-21T11:14:34.109137455Z
-U9;alice;almost.json;36;ACCEPTED;;2026-12-21T11:14:39.684456160Z
-U10;alice;almost.json;36;ACCEPTED;;2026-12-21T11:14:44.143162513Z
-U11;alice;almost.json;36;ACCEPTED;;2026-12-21T11:14:48.606159294Z
+U1;alice;notes.txt;9294;ACCEPTED;;2026-12-22T07:07:27.141642136Z
+U2;alice;empty.txt;0;REJECTED;файл пустой;2026-12-22T07:07:27.443319975Z
+U3;alice;Жалоба.txt;24;REJECTED;имя файла содержит букву Ж;2026-12-22T07:07:27.443763085Z
+U4;alice;data.json;46;REJECTED;файл содержит только валидный JSON;2026-12-22T07:07:27.444039548Z
+U5;alice;almost.json;36;ACCEPTED;;2026-12-22T07:07:27.444344854Z
+U6;alice;big.bin;4000000;REJECTED;размер файла превышает 3 МБ;2026-12-22T07:07:27.457280905Z
+U7;bob;schema.png;216599;REJECTED;нет места для хранения;2026-12-22T07:07:28.765756814Z
+U8;alice;notes.txt;9294;ACCEPTED;;2026-12-22T07:07:36.138525839Z
+U9;alice;data.json;46;REJECTED;файл содержит только валидный JSON;2026-12-22T07:07:36.441972266Z
+U10;alice;big.bin;4000000;REJECTED;размер файла превышает 3 МБ;2026-12-22T07:07:36.453796991Z
+U11;alice;almost.json;36;ACCEPTED;;2026-12-22T07:07:43.780276536Z

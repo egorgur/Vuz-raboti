@@ -1,0 +1,21 @@
+[1] WSDL доступен: http://localhost:8090/filestore?wsdl
+[2] Вход выполнен как alice, сервер READY, аптайм 10 с с 2026-12-22T07:07:25.731291289Z
+[4] Сервер уведомлений слушает http://localhost:9092/notify
+[3] Отправлен notes.txt (9294 байт), id U8
+[4] Уведомление от сервера: {"uploadId":"U8","fileName":"notes.txt","status":"ACCEPTED","reason":null}
+[3] Отправлен data.json (46 байт), id U9
+[4] Уведомление от сервера: {"uploadId":"U9","fileName":"data.json","status":"REJECTED","reason":"файл содержит только валидный JSON"}
+[3] Отправлен big.bin (4000000 байт), id U10
+[4] Уведомление от сервера: {"uploadId":"U10","fileName":"big.bin","status":"REJECTED","reason":"размер файла превышает 3 МБ"}
+[6] Файлы на сервере (CSV, text/csv; charset=utf-8):
+upload_id;owner;file_name;size;status;reason;received_at
+U1;alice;notes.txt;9294;ACCEPTED;;2026-12-22T07:07:27.141642136Z
+U2;alice;empty.txt;0;REJECTED;файл пустой;2026-12-22T07:07:27.443319975Z
+U3;alice;Жалоба.txt;24;REJECTED;имя файла содержит букву Ж;2026-12-22T07:07:27.443763085Z
+U4;alice;data.json;46;REJECTED;файл содержит только валидный JSON;2026-12-22T07:07:27.444039548Z
+U5;alice;almost.json;36;ACCEPTED;;2026-12-22T07:07:27.444344854Z
+U6;alice;big.bin;4000000;REJECTED;размер файла превышает 3 МБ;2026-12-22T07:07:27.457280905Z
+U7;bob;schema.png;216599;REJECTED;нет места для хранения;2026-12-22T07:07:28.765756814Z
+U8;alice;notes.txt;9294;ACCEPTED;;2026-12-22T07:07:36.138525839Z
+U9;alice;data.json;46;REJECTED;файл содержит только валидный JSON;2026-12-22T07:07:36.441972266Z
+U10;alice;big.bin;4000000;REJECTED;размер файла превышает 3 МБ;2026-12-22T07:07:36.453796991Z

@@ -1,23 +1,23 @@
 [B] подписан на pokedex.events, партиции [0, 1, 2]
-[B] событие pokemon.created: 155 Cyndaquil (partition 0, offset 2)
-[B] событие pokemon.created: 158 Totodile (partition 2, offset 5)
+[B] событие pokemon.created: 155 Cyndaquil (partition 2, offset 1)
+[B] событие pokemon.created: 158 Totodile (partition 0, offset 0)
 [B] история (2):
-    1. 18:26:34 pokemon.created 155 Cyndaquil
-    2. 18:26:34 pokemon.created 158 Totodile
+    1. 14:18:58 pokemon.created 155 Cyndaquil
+    2. 14:18:58 pokemon.created 158 Totodile
 [B] последняя запись из сервиса:
-    num: 158
-    name: Totodile
-    img_url: None
+    num: "158"
+    name: "Totodile"
+    img_url: null
     height_m: 0.61
     weight_kg: 9.5
-    candy: None
-    candy_count: None
-    egg: None
-    spawn_chance: 0.0
-    avg_spawns: 0.0
-    spawn_time: None
-    types: ['Water']
-    weaknesses: ['Electric', 'Grass']
+    candy: null
+    candy_count: null
+    egg: null
+    spawn_chance: 0
+    avg_spawns: 0
+    spawn_time: null
+    types: ["Water"]
+    weaknesses: ["Electric","Grass"]
     id: 154
     prev_evolution: []
     next_evolution: []

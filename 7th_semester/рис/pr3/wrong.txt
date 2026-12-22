@@ -1,0 +1,2 @@
+[1] WSDL доступен: http://localhost:8090/filestore?wsdl, служба FileStoreService, адрес http://localhost:8090/filestore
+[2] Аутентификация не пройдена: SOAP Fault S:Client: Unauthorized: нужна HTTP Basic аутентификация

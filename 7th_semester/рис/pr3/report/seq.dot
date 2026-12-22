@@ -2,10 +2,10 @@ digraph S {
   graph [rankdir=TB, fontname="Liberation Serif", nodesep=0.5, ranksep=0.9];
   node [shape=box, style=rounded, fontname="Liberation Serif", fontsize=13];
   edge [fontname="Liberation Serif", fontsize=11];
-  subgraph cluster_c { label="Клиент (ClientMain)"; fontname="Liberation Serif";
-    ui [label="Консоль\nвыбор файла"]; stub [label="Прокси JAX-WS\nMTOM, HTTP Basic"]; hook [label="HttpServer\n:9091/notify"]; }
-  subgraph cluster_s { label="Служба FileStoreService"; fontname="Liberation Serif";
-    ep [label="Endpoint\n/filestore?wsdl"]; impl [label="FileStoreImpl\nпроверка доступа"]; q [label="Пул потоков\nпроверка файла"]; st [label="Каталог storage\nи журнал файлов", shape=cylinder]; }
+  subgraph cluster_c { label="Клиент (client)"; fontname="Liberation Serif";
+    ui [label="Консоль\nвыбор файла"]; stub [label="SOAP-клиент\nMTOM, HTTP Basic"]; hook [label="net/http\n:9091/notify"]; }
+  subgraph cluster_s { label="Служба FileStoreService (server)"; fontname="Liberation Serif";
+    ep [label="Handler\n/filestore?wsdl"]; impl [label="HTTP Basic\nразбор SOAP и MTOM"]; q [label="Пул горутин\nпроверка файла"]; st [label="Каталог storage\nи журнал файлов", shape=cylinder]; }
   ui -> stub;
   stub -> ep [label="1 GET ?wsdl\n2 getUptime"];
   stub -> ep [label="3 uploadFile (MTOM)"];
